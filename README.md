@@ -407,6 +407,12 @@ command, deterministically (sorted, no timestamps). The
 [Claude Code skill](docs/user-guide/claude-skill.md) in `claude_skill/` packages
 these rules for agents, with a command reference generated from the manifest.
 
+Some steps of a Foundry workflow can't be done through the Platform API, such
+as creating object types or a Developer Console application. An agent has to
+hand those off to Palantir MCP or a person.
+[What a coding agent can't do through the Platform API](docs/platform-api-gaps.md)
+lists them, with the evidence for each.
+
 ## 📚 Documentation
 
 ### 📖 User Guides
@@ -418,6 +424,7 @@ these rules for agents, with a command reference generated from the manifest.
 - **[Pagination](docs/pagination.md)**: paging options and the paged JSON shape
 - **[Command Aliases](docs/user-guide/aliases.md)**: shortcuts for long commands
 - **[Claude Code skill](docs/user-guide/claude-skill.md)**: using pltr from Claude Code
+- **[Platform API gaps](docs/platform-api-gaps.md)**: what a coding agent can't do through the Platform API, and who it hands off to
 - **[Troubleshooting](docs/user-guide/troubleshooting.md)**: common problems and their fixes
 
 ### 🔧 Developer Resources
