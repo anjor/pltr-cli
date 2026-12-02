@@ -75,11 +75,11 @@ from .contract import CommandEntry, CommandMeta, ResourceRef, iter_commands
 PROGRAM = "pltr"
 
 #: Top-level groups whose commands never call Foundry (profiles, aliases,
-#: shell completion, the REPL, the manifest itself). This decides ``local``
+#: shell completion, the REPL, the manifest itself, agent hooks). This decides ``local``
 #: for commands without ``@pltr_command`` metadata; a command with metadata
 #: is local when it declares neither SDK methods nor HTTP endpoints.
 LOCAL_GROUPS: FrozenSet[str] = frozenset(
-    {"alias", "commands", "completion", "configure", "hello", "shell"}
+    {"alias", "commands", "completion", "configure", "hello", "hook", "shell"}
 )
 
 #: ``outputFormats`` of a command that writes raw bytes (file content, Arrow,

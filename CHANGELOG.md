@@ -23,6 +23,12 @@ and pull requests. Numbers in parentheses are pull requests or issues.
   those steps to Palantir MCP when it's connected, or to the user with an
   exact spec, then checks the result with `pltr context ontology` and
   `pltr assert objects`.
+- **The plugin asks before `--yes`** (#199). Its `PreToolUse` hook makes
+  Claude Code ask the user before a Bash command runs a destructive pltr
+  command with `--yes` (or `-y`, `--confirm`, `--force`), also in a chain or
+  after `uv run` or `uvx`. The new local command `pltr hook pre-tool-use`
+  decides from the installed pltr's manifest; the plugin has no list of its
+  own.
 
 ### Changed
 

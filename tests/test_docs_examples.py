@@ -4,7 +4,8 @@ The test reads README.md, docs/**/*.md and plugin/**/*.md, finds the
 `pltr` commands in shell code blocks (bash, sh, console, unlabeled, ...) and
 in inline code, and resolves each one against the command tree that
 `pltr.contract.iter_commands` walks (curated commands and the generated
-`pltr api` tree). An example fails when it names a command that doesn't
+`pltr api` tree), with `pltr.invocations`, which `pltr hook pre-tool-use`
+also uses. An example fails when it names a command that doesn't
 exist, uses an option the command doesn't have, or passes more positional
 arguments than the command takes. Hidden commands and options count as
 missing: they are deprecated aliases kept for one release, and the docs
@@ -35,7 +36,7 @@ import pytest
 import typer
 
 from pltr.cli import app
-from pltr.contract import iter_commands
+from pltr.invocations import CommandTree, lex, pltr_words, simple_commands
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 DOC_PATTERNS = ("README.md", "docs/**/*.md", "plugin/**/*.md")
@@ -54,42 +55,15 @@ IGNORED: Dict[Tuple[str, str], str] = {
 #: Code block languages that hold shell commands ("" is an unlabeled block).
 SHELL_LANGUAGES = {"", "bash", "sh", "shell", "console", "zsh", "fish", "text"}
 
-#: Words that can come before `pltr` in a simple command.
-WRAPPERS = {
-    "!",
-    "{",
-    "command",
-    "do",
-    "elif",
-    "else",
-    "env",
-    "exec",
-    "if",
-    "nohup",
-    "python",
-    "python3",
-    "run",
-    "sudo",
-    "then",
-    "time",
-    "until",
-    "uv",
-    "watch",
-    "while",
-    "xargs",
-}
-
 _FENCE = re.compile(r"^\s*(`{3,}|~{3,})\s*([\w+-]*)")
 #: The `pltr shell` prompt, `pltr> ` or `pltr (profile)> `, and its own words.
 _SHELL_PROMPT = re.compile(r"^pltr(?: \([^)]*\))?>(.*)$")
 _SHELL_WORDS = {"exit", "quit", "help"}
 _INLINE_CODE = re.compile(r"(`+)(.+?)\1")
-_ENV_ASSIGNMENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
 #: `<placeholder>` (also inside a word, as in `ri.foundry.main.dataset.<id>`):
 #: quoted before lexing so the shell lexer doesn't read it as a redirection.
 _ANGLE_PLACEHOLDER = re.compile(r"<[A-Za-z][^<>\n]*?>")
 _NUMBER = re.compile(r"^-?\d+(\.\d+)?$")
-_PUNCTUATION = set("|&;<>()")
 
 
 @dataclass(frozen=True)
@@ -218,55 +192,7 @@ def _quote_placeholders(code: str) -> str:
 
 
 def _lex(code: str) -> Optional[List[str]]:
-    code = _quote_placeholders(code)
-    lexer = shlex.shlex(code, posix=True, punctuation_chars="|&;<>()")
-    lexer.whitespace_split = True
-    lexer.commenters = ""
-    try:
-        return list(lexer)
-    except ValueError:  # an unbalanced quote: not a complete command
-        return None
-
-
-def _simple_commands(tokens: Sequence[str]) -> Iterator[List[str]]:
-    """Split a token list at pipes, `&&`, `;`, parentheses, and drop
-    redirections with their targets."""
-    current: List[str] = []
-    skip_target = False
-    for token in tokens:
-        if skip_target:
-            skip_target = False
-            continue
-        if token and set(token) <= _PUNCTUATION:
-            if "<" in token or ">" in token:
-                # `2>&1`: the `2` belongs to the redirection.
-                if current and current[-1].isdigit():
-                    current.pop()
-                skip_target = True
-                continue
-            if current:
-                yield current
-            current = []
-            continue
-        current.append(token)
-    if current:
-        yield current
-
-
-def _invocation(words: Sequence[str]) -> Optional[Tuple[str, ...]]:
-    """The words after `pltr` if this simple command runs pltr."""
-    for index, word in enumerate(words):
-        if word == "pltr":
-            return tuple(words[index + 1 :])
-        if not (
-            word in WRAPPERS
-            or _ENV_ASSIGNMENT.match(word)
-            or word.startswith("-")
-            or word.isdigit()
-            or word == "SUBSTITUTION"
-        ):
-            return None
-    return None
+    return lex(_quote_placeholders(code))
 
 
 def find_examples(file: str, text: str) -> List[Example]:
@@ -282,29 +208,14 @@ def find_examples(file: str, text: str) -> List[Example]:
             tokens = _lex(outer)
             if tokens is None:
                 continue
-            for words in _simple_commands(tokens):
-                found = _invocation(words)
+            for words in simple_commands(tokens):
+                found = pltr_words(words)
                 if found is not None:
                     examples.append(Example(file, line, found))
     return examples
 
 
 # --------------------------------------------------------------- resolution
-
-
-class CommandTree:
-    """The CLI's commands and groups, from `iter_commands`."""
-
-    def __init__(self, root: click.Command) -> None:
-        self.root = root
-        self.commands: Dict[Tuple[str, ...], click.Command] = {
-            tuple(entry.path.split()): entry.command for entry in iter_commands(root)
-        }
-        self.groups: Set[Tuple[str, ...]] = {()}
-        for path in self.commands:
-            for end in range(1, len(path)):
-                self.groups.add(path[:end])
-        self.root_flags = _flags(root)
 
 
 def _flags(command: click.Command) -> Dict[str, click.Option]:
@@ -342,32 +253,22 @@ def check(
 ) -> List[str]:
     """Problems with one example (an empty list when it is fine)."""
     words = list(example.words)
-    path: Tuple[str, ...] = ()
-    expansions = 0
-    while words:
-        word = words[0]
-        if word.startswith("-"):
+    for _ in range(10):  # aliases of aliases, but not circular ones
+        first = words[0] if words else ""
+        if first not in aliases or (first,) in tree.groups | set(tree.commands):
             break
-        child = path + (word,)
-        if child in tree.commands or child in tree.groups:
-            path = child
-            words.pop(0)
-            if path in tree.commands and path not in tree.groups:
-                break
-            continue
-        if path in tree.commands:
-            break  # a group that runs on its own, such as `pltr shell`
-        if not path and word in aliases and expansions < 10:
-            words[:1] = list(aliases[word])
-            expansions += 1
-            continue
-        if _is_placeholder(word):
+        words[:1] = list(aliases[first])
+    path, words = tree.resolve(words)
+    # A word that resolve() stopped at, after a group that doesn't run on its
+    # own (`pltr shell` does), names no command.
+    if words and not words[0].startswith("-") and path not in tree.commands:
+        if _is_placeholder(words[0]):
             return []  # `pltr <group> --help`: nothing more to check
-        return [f"`{' '.join(('pltr',) + child)}` is not a command"]
+        return [f"`{' '.join(('pltr',) + path + (words[0],))}` is not a command"]
 
     shown = " ".join(("pltr",) + path)
     if path not in tree.commands:
-        flags = tree.root_flags if not path else {}
+        flags = _flags(tree.root) if not path else {}
         for word in words:
             name = word.split("=", 1)[0]
             if word.startswith("-") and name != "--help" and name not in flags:

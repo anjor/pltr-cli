@@ -1,7 +1,7 @@
 """Commands that make no Foundry API call (see __init__.py).
 
 They are excluded from the contract test's API-error and success checks.
-Commands in configure.py, alias.py, completion.py, shell.py and cli.py.
+Commands in configure.py, alias.py, completion.py, shell.py, hook.py and cli.py.
 """
 
 LOCAL = {
@@ -25,4 +25,5 @@ LOCAL = {
     "alias export": "prints the local aliases as JSON (stdout or --output)",
     "alias import": "reads aliases from a file",
     "alias resolve": "resolves an alias locally",
+    "hook pre-tool-use": "reads a Claude Code hook input from stdin and prints a decision",
 }
