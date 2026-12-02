@@ -31,6 +31,24 @@ and pull requests. Numbers in parentheses are pull requests or issues.
   The `--dataframe-reader` help of `schema set` now says that `CSV` only
   fits CSV files with no header row.
 
+### Added
+
+- **The `pltr` Claude Code plugin** (#199). This repository is now a plugin
+  marketplace: `claude plugin marketplace add anjor/pltr-cli`, then
+  `claude plugin install pltr@pltr-cli`. The plugin carries the agent skill,
+  and its version is pltr's (`scripts/release.py` sets both).
+- **Handoffs in the agent skill** (#199). The skill lists what the Platform
+  API can't do (above all creating object, link and action types) and hands
+  those steps to Palantir MCP when it's connected, or to the user with an
+  exact spec, then checks the result with `pltr context ontology` and
+  `pltr assert objects`.
+
+### Changed
+
+- **The agent skill moved** from `claude_skill/` to `plugin/skills/pltr/`
+  (#199), and its name is now `pltr`. A copy installed by hand in
+  `~/.claude/skills/` doesn't update: remove it and install the plugin.
+
 ## [0.20.0] - 2026-11-11
 
 This release tidies the ontology commands before the dataset-to-OSDK-app

@@ -527,7 +527,7 @@ After `--replace`, run `npm install` in the app again.
 
 For a minimal React app around the package (Vite, `@osdk/oauth`,
 `@osdk/react`; `npx @osdk/create-app` needs a terminal), see the skill's
-[OSDK React app recipe](../../claude_skill/workflows/osdk-react-app.md).
+[OSDK React app recipe](../../plugin/skills/pltr/workflows/osdk-react-app.md).
 
 ## Orchestration: `pltr orchestration`
 

@@ -1,0 +1,14 @@
+{
+  "name": "pltr-cli",
+  "owner": {
+    "name": "anjor"
+  },
+  "description": "pltr, a CLI over Palantir Foundry's Platform API built for coding agents, as a Claude Code plugin.",
+  "plugins": [
+    {
+      "name": "pltr",
+      "source": "./plugin",
+      "description": "Build on Palantir Foundry from Claude Code with the pltr CLI: a skill that finds and runs pltr commands and says what to hand off."
+    }
+  ]
+}

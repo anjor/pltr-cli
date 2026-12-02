@@ -5,20 +5,20 @@ for working with Palantir Foundry through the pltr CLI.
 
 ## Install
 
-Inside this repository the skill is available to Claude Code as is. To use it
-everywhere, copy it to your skills directory:
+The skill ships in the `pltr` Claude Code plugin:
 
 ```bash
-cp -r claude_skill ~/.claude/skills/pltr
+uv tool install pltr-cli
+claude plugin marketplace add anjor/pltr-cli
+claude plugin install pltr@pltr-cli
 ```
 
-The skill needs a pltr release that has `pltr commands` (check with
-`pltr commands --help`), installed for example with `uv tool install pltr-cli`.
+Other agents can read this folder as it is.
 
 ## Layout
 
 ```
-claude_skill/
+plugin/skills/pltr/
 ├── SKILL.md            # hand-written: auth, output contract, safety, RIDs, workflows
 ├── README.md           # this file
 ├── workflows/          # hand-written, longer workflows
@@ -53,5 +53,5 @@ this README or a workflow mentions a `pltr` command or option that doesn't
 exist. `uv run python scripts/generate_skill_reference.py --check` runs the
 same checks locally.
 
-See [docs/user-guide/claude-skill.md](../docs/user-guide/claude-skill.md) for
+See [docs/user-guide/claude-skill.md](../../../docs/user-guide/claude-skill.md) for
 more.

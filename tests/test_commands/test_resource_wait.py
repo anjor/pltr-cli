@@ -385,7 +385,9 @@ def push_loop() -> str:
     """The skill's push -> wait -> build -> assert example (#219)."""
     from pathlib import Path
 
-    skill = Path(__file__).resolve().parents[2] / "claude_skill" / "SKILL.md"
+    skill = (
+        Path(__file__).resolve().parents[2] / "plugin" / "skills" / "pltr" / "SKILL.md"
+    )
     text = skill.read_text(encoding="utf-8")
     start = text.index("**After a git push to a code repository**")
     return text[start : text.index("\n## ", start)]

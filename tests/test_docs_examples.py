@@ -1,6 +1,6 @@
 """Check every `pltr ...` example in the documentation against the real CLI.
 
-The test reads README.md, docs/**/*.md and claude_skill/**/*.md, finds the
+The test reads README.md, docs/**/*.md and plugin/**/*.md, finds the
 `pltr` commands in shell code blocks (bash, sh, console, unlabeled, ...) and
 in inline code, and resolves each one against the command tree that
 `pltr.contract.iter_commands` walks (curated commands and the generated
@@ -38,7 +38,7 @@ from pltr.cli import app
 from pltr.contract import iter_commands
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-DOC_PATTERNS = ("README.md", "docs/**/*.md", "claude_skill/**/*.md")
+DOC_PATTERNS = ("README.md", "docs/**/*.md", "plugin/**/*.md")
 
 #: {(file, start of the example): reason} for examples that are wrong on
 #: purpose. The start is matched against the normalized example the failure
