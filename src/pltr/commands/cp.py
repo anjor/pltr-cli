@@ -159,8 +159,10 @@ def cp_command(
     created on the copy first. With --schema (the default)
     the source's schema on that branch is then put on the committed copy; a
     source without a schema is copied without one. The API doesn't report the
-    source's dataframe reader: the schema gets CSV when every file is a .csv
-    file, AVRO when every file is .avro, otherwise PARQUET (the API default).
+    source's dataframe reader: the schema gets AVRO when every file is .avro,
+    otherwise PARQUET (the API default). When every file is a .csv file, the
+    copy gets no schema, because Foundry would read the header row as data;
+    a warning says to run 'pltr dataset schema apply' on the copy instead.
     A source without files on the branch gives an empty copy with no schema.
     If any step fails, the partial copy is moved to the trash and pltr exits
     with the error; use --no-schema to copy only the files.

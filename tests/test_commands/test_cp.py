@@ -53,10 +53,10 @@ def queue_dataset_copy(
     stub.respond(json=SOURCE_DATASET)  # Resource.get
     stub.respond(json=fs.dataset(NEW_DATASET_RID, name, TARGET))  # Dataset.create
     stub.respond(json=COPY_BRANCHES)  # Branch.list of the copy
-    stub.respond(json=fs.page([fs.dataset_file("part-0.csv")]))  # File.list
+    stub.respond(json=fs.page([fs.dataset_file("part-0.parquet")]))  # File.list
     stub.respond(json=fs.transaction())  # Transaction.create
     stub.respond(content=b"data")  # File.content
-    stub.respond(json=fs.dataset_file("part-0.csv"))  # File.upload
+    stub.respond(json=fs.dataset_file("part-0.parquet"))  # File.upload
     stub.respond(json=fs.transaction(status="COMMITTED"))  # Transaction.commit
     stub.respond(json=dj.schema_response())  # Dataset.get_schema
     stub.respond(**(put_schema or {"json": dj.schema_response()}))
@@ -87,7 +87,7 @@ def test_cp_dataset_table_reports_progress_on_stderr(stub_foundry_http):
     for expected in ("FOUNDRY_DATASET", "Source Dataset (copy)", NEW_DATASET_RID):
         assert expected in result.stdout
     assert "Copying dataset 'Source Dataset'" in result.stderr
-    assert "Copied dataset schema (CSV reader)" in result.stderr
+    assert "Copied dataset schema (PARQUET reader)" in result.stderr
     assert "Copied 0 folder(s) and 1 dataset(s); 0 skipped, 0 failed" in result.stderr
     assert "Copying" not in result.stdout
 
@@ -120,6 +120,28 @@ def test_cp_another_branch_creates_it_on_the_copy(stub_foundry_http):
         ("POST", f"{copy}/transactions", {"branchName": "develop"}),
     ]
     assert json.loads(stub.requests[3].content) == {"name": "develop"}
+
+
+def test_cp_csv_dataset_sets_no_schema_and_hints_schema_apply(stub_foundry_http):
+    """Foundry reads a CSV header row as data under a putSchema schema (#242)."""
+    stub = stub_foundry_http
+    stub.respond(json=SOURCE_DATASET)  # Resource.get
+    stub.respond(json=fs.dataset(NEW_DATASET_RID, "Source Dataset-copy", TARGET))
+    stub.respond(json=COPY_BRANCHES)  # Branch.list of the copy
+    stub.respond(json=fs.page([fs.dataset_file("part-0.csv")]))  # File.list
+    stub.respond(json=fs.transaction())  # Transaction.create
+    stub.respond(content=b"id\n1\n")  # File.content
+    stub.respond(json=fs.dataset_file("part-0.csv"))  # File.upload
+    stub.respond(json=fs.transaction(status="COMMITTED"))  # Transaction.commit
+
+    result = invoke("cp", fs.DATASET_RID, TARGET, "--format", "json")
+
+    assert result.exit_code == 0, result.output
+    paths = [request.url.path for request in stub.requests]
+    assert not any(path.endswith(("/getSchema", "/putSchema")) for path in paths)
+    [warning] = json_lines(result.stderr)
+    assert warning["type"] == "warning"
+    assert f"pltr dataset schema apply {NEW_DATASET_RID}" in warning["message"]
 
 
 def test_cp_no_schema_copies_only_the_files(stub_foundry_http):

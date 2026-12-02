@@ -301,9 +301,9 @@ class FakeFoundry:
         r(
             "POST",
             "/foundry-schema-inference/api/datasets/{rid}/branches/{name}/schema",
-        )(lambda q, rid, name: js(fj_ds.inference_response()))
+        )(lambda q, rid, name: js(self._schema_infer(rid)))
         r("POST", "/foundry-metadata/api/schemas/datasets/{rid}/branches/{name}")(
-            lambda q, rid, name: js(fj_ds.metadata_response())
+            self._schema_apply
         )
 
         # SQL: a query is running when submitted and has succeeded when asked
@@ -594,6 +594,21 @@ class FakeFoundry:
         if rid not in self.schemas:
             return not_found("SchemaNotFound")
         return js(fj_ds.schema_response(self.schemas[rid]))
+
+    def _schema_infer(self, rid: str) -> Dict[str, Any]:
+        """The inference response, with the header of the first CSV file as
+        its fields."""
+        response = fj_ds.inference_response()
+        first = self.files[rid][min(self.files[rid])].decode()
+        response["data"]["foundrySchema"]["fieldSchemaList"] = [
+            {"name": name, "type": "STRING", "nullable": True}
+            for name in next(csv.reader(io.StringIO(first)))
+        ]
+        return response
+
+    def _schema_apply(self, request: httpx.Request, rid: str, name: str) -> Response:
+        self.schemas[rid] = body(request)["fieldSchemaList"]
+        return js(fj_ds.metadata_response())
 
     def _schema_put(self, request: httpx.Request, rid: str) -> Response:
         self.schemas[rid] = body(request)["schema"]["fieldSchemaList"]

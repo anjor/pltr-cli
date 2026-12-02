@@ -27,7 +27,9 @@ FOLDER_TYPE = "COMPASS_FOLDER"
 
 #: Dataframe readers ``put_schema`` accepts that cp picks from file extensions.
 #: The API doesn't report the source dataset's reader; anything else gets the
-#: API's default (PARQUET), which fits datasets that Foundry builds.
+#: API's default (PARQUET), which fits datasets that Foundry builds. With CSV,
+#: cp sets no schema: the API can't say that a CSV file has a header row, so
+#: Foundry would read the header as data.
 _READERS_BY_EXTENSION = {".csv": "CSV", ".avro": "AVRO"}
 
 
@@ -313,8 +315,10 @@ class CopyService:
         """Put the source's schema on the committed copy of its files.
 
         A schema applies to a committed transaction, so this runs after the
-        files are committed, on the same branch. A source without a schema
-        (``SchemaNotFound``) has nothing to copy; any other failure is raised.
+        files are committed, on the same branch. A copy of CSV files gets no
+        schema, only a hint to run ``pltr dataset schema apply``. A source
+        without a schema (``SchemaNotFound``) has nothing to copy; any other
+        failure is raised.
         """
         if copied is None:
             info("  No files were copied, so there is no schema to copy either")
@@ -323,6 +327,15 @@ class CopyService:
         from foundry_sdk.v2.datasets.errors import SchemaNotFound
 
         reader = dataframe_reader_for(copied.paths)
+        if reader == "CSV":
+            branch = "" if self.branch == "master" else f" --branch {self.branch}"
+            warn(
+                "Did not copy the schema: with a schema set through the API, "
+                "Foundry reads the header row of CSV files as data. To infer a "
+                "schema from the copied files, run 'pltr dataset schema apply "
+                f"{target_rid}{branch}'"
+            )
+            return
         try:
             response = self.dataset_service.get_dataset_schema(
                 source_rid, branch=self.branch
