@@ -17,6 +17,7 @@ from pltr.config.aliases import AliasManager
 runner = CliRunner()
 
 WRAPPER = Path(__file__).resolve().parents[2] / "plugin" / "hooks" / "guard-pltr.sh"
+NO_POSIX_SHELL = sys.platform == "win32" or shutil.which("sh") is None
 
 
 def hook_input(command: str) -> str:
@@ -149,14 +150,14 @@ def pltr_bin_dir(tmp_path: Path) -> str:
     return f"{tmp_path}:/usr/bin:/bin"
 
 
-@pytest.mark.skipif(shutil.which("sh") is None, reason="needs a POSIX shell")
+@pytest.mark.skipif(NO_POSIX_SHELL, reason="runs a POSIX shell script")
 def test_wrapper_asks_for_a_destructive_command_with_yes(pltr_bin_dir: str) -> None:
     result = run_wrapper(hook_input("pltr space delete ri.x --yes"), pltr_bin_dir)
     assert result.returncode == 0
     assert json.loads(result.stdout) == SPACE_DELETE
 
 
-@pytest.mark.skipif(shutil.which("sh") is None, reason="needs a POSIX shell")
+@pytest.mark.skipif(NO_POSIX_SHELL, reason="runs a POSIX shell script")
 @pytest.mark.parametrize(
     "command",
     ["pltr space delete ri.x", "ls --yes", "pltr space list"],
@@ -170,7 +171,7 @@ def test_wrapper_skips_pltr_when_it_cant_matter(command: str, tmp_path: Path) ->
     assert (result.returncode, result.stdout) == (0, "")
 
 
-@pytest.mark.skipif(shutil.which("sh") is None, reason="needs a POSIX shell")
+@pytest.mark.skipif(NO_POSIX_SHELL, reason="runs a POSIX shell script")
 def test_wrapper_without_pltr_on_path(tmp_path: Path) -> None:
     result = run_wrapper(hook_input("pltr space delete ri.x --yes"), "/usr/bin:/bin")
     assert (result.returncode, result.stdout) == (0, "")
