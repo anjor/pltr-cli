@@ -1,4 +1,4 @@
-"""The agent skill's generated reference (claude_skill/reference/) and its checks.
+"""The agent skill's generated reference (plugin/skills/pltr/reference/) and its checks.
 
 `scripts/generate_skill_reference.py` renders the reference from the command
 manifest. These tests fail when the committed files are stale, and when a
@@ -27,7 +27,7 @@ def rendered(generator, manifest):
 def test_skill_reference_is_up_to_date(generator, rendered):
     stale = generator.stale_files(rendered, generator.existing_files())
     assert not stale, (
-        "claude_skill/reference/ doesn't match the command manifest: "
+        "plugin/skills/pltr/reference/ doesn't match the command manifest: "
         f"{', '.join(stale)}.\n{REGENERATE}"
     )
 
@@ -36,7 +36,7 @@ def test_hand_written_skill_files_mention_only_real_commands(generator, manifest
     problems = generator.check_hand_written(manifest)
     assert not problems, (
         "These pltr commands or options don't exist; fix the hand-written "
-        "files (claude_skill/SKILL.md, README.md, workflows/, "
+        "files (plugin/skills/pltr/SKILL.md, README.md, workflows/, "
         "docs/user-guide/claude-skill.md, the README's 'Using pltr from "
         "agents' section):\n" + "\n".join(problems)
     )
@@ -45,14 +45,14 @@ def test_hand_written_skill_files_mention_only_real_commands(generator, manifest
 def test_hand_written_files_are_checked(generator):
     texts = generator.hand_written_texts()
     assert {
-        "claude_skill/SKILL.md",
-        "claude_skill/README.md",
-        "claude_skill/workflows/explore-data.md",
+        "plugin/skills/pltr/SKILL.md",
+        "plugin/skills/pltr/README.md",
+        "plugin/skills/pltr/workflows/explore-data.md",
         "docs/user-guide/claude-skill.md",
         "README.md",
     } <= set(texts)
     assert texts["README.md"].startswith("## Using pltr from agents")
-    assert len(generator.find_invocations(texts["claude_skill/SKILL.md"])) > 20
+    assert len(generator.find_invocations(texts["plugin/skills/pltr/SKILL.md"])) > 20
 
 
 def test_generation_is_deterministic(generator, manifest, rendered):

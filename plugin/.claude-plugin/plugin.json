@@ -1,0 +1,11 @@
+{
+  "name": "pltr",
+  "version": "0.20.0",
+  "description": "Build on Palantir Foundry from Claude Code with the pltr CLI: a skill that finds and runs pltr commands and says what to hand off.",
+  "author": {
+    "name": "anjor"
+  },
+  "license": "MIT",
+  "homepage": "https://github.com/anjor/pltr-cli",
+  "repository": "https://github.com/anjor/pltr-cli"
+}

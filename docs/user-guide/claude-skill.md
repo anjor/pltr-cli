@@ -1,31 +1,38 @@
-# The pltr agent skill (Claude Code)
+# The pltr plugin for Claude Code
 
-The `claude_skill/` directory is a Claude Code skill that teaches an agent to
-work with Palantir Foundry through pltr: how to authenticate without a
-terminal, how to find the right command among more than 600, how to read
-pltr's JSON output and exit codes, and which rules to follow before changing
-anything. Other agents that read `SKILL.md` skills can use it too.
+This repository is a Claude Code plugin marketplace with one plugin, `pltr`.
+The plugin carries the pltr agent skill (`plugin/skills/pltr/`), which teaches
+an agent to work with Palantir Foundry through pltr: how to authenticate
+without a terminal, how to find the right command among more than 600, how to
+read pltr's JSON output and exit codes, which rules to follow before changing
+anything, and which steps to hand off because the Platform API can't do them.
+Other agents that read `SKILL.md` skills can use the skill too.
 
 ## Install
 
-Inside this repository Claude Code picks the skill up as is. To use it in
-every project, copy it to your personal skills directory:
-
-```bash
-cp -r claude_skill ~/.claude/skills/pltr
-```
-
-You also need:
-
-1. **pltr**, a release that has `pltr commands` (check with
-   `pltr commands --help`). An isolated install keeps the Foundry SDK at the
-   version pltr was tested with:
+1. **pltr.** An isolated install keeps the Foundry SDK at the version pltr
+   was tested with:
 
    ```bash
    uv tool install pltr-cli    # or: pipx install pltr-cli
    ```
 
-2. **Authentication.** Either a profile (`pltr configure configure`), or,
+2. **The plugin**, from this repository's marketplace:
+
+   ```bash
+   claude plugin marketplace add anjor/pltr-cli
+   claude plugin install pltr@pltr-cli
+   ```
+
+   The plugin's version is the pltr release it was written for. Keep the two
+   in step: `uv tool upgrade pltr-cli`, then
+   `claude plugin marketplace update pltr-cli` and
+   `claude plugin update pltr@pltr-cli`.
+
+   For another agent, point it at `plugin/skills/pltr/SKILL.md`, or copy
+   the `plugin/skills/pltr/` folder to wherever it reads skills from.
+
+3. **Authentication.** Either a profile (`pltr configure configure`), or,
    for headless agents and CI, environment variables:
 
    ```bash
@@ -70,22 +77,25 @@ Example prompts:
 ## What's in it
 
 ```
-claude_skill/
-├── SKILL.md            # hand-written guide, always loaded
-├── README.md
-├── workflows/          # hand-written, longer workflows
-└── reference/          # generated from the manifest
-    ├── index.md
-    ├── curated/<group>.md
-    └── api/<namespace>.md (large namespaces: api/<namespace>/<resource>.md)
+.claude-plugin/marketplace.json   # the marketplace: one plugin, ./plugin
+plugin/
+├── .claude-plugin/plugin.json    # its version is pltr's version
+└── skills/pltr/
+    ├── SKILL.md            # hand-written guide, always loaded
+    ├── README.md
+    ├── workflows/          # hand-written, longer workflows
+    └── reference/          # generated from the manifest
+        ├── index.md
+        ├── curated/<group>.md
+        └── api/<namespace>.md (large namespaces: api/<namespace>/<resource>.md)
 ```
 
 - **`SKILL.md`** is short and hand-written: authentication (including the
   headless environment variables and their precedence), the JSON, stdout and
   stderr contract and the exit codes, the safety rules for destructive
   commands and `--yes`, beta labels, RIDs, discovering commands with
-  `pltr commands`, when to use curated commands or `pltr api`, and a few
-  common workflows.
+  `pltr commands`, when to use curated commands or `pltr api`, the steps to
+  hand off to Palantir MCP or a person, and a few common workflows.
 - **`workflows/`** has longer hand-written workflows: exploring data,
   builds and schedules, and permissions.
 - **`reference/`** is generated: one file per curated command group and per
@@ -111,19 +121,23 @@ OS, terminal and Python version), and `tests/test_manifest/` fails in CI
 when:
 
 - the committed `reference/` differs from what the script generates, or
-- `SKILL.md`, `claude_skill/README.md`, a workflow, this page or the
+- `SKILL.md`, the skill's `README.md`, a workflow, this page or the
   README's "Using pltr from agents" section mentions a `pltr` command or
   option that doesn't exist.
 
 Edit `SKILL.md` and the workflows by hand; never edit `reference/`.
 
+`scripts/release.py` sets the plugin's version to the release's, and a test
+fails when `plugin/.claude-plugin/plugin.json` and pltr disagree. Check the
+plugin with `claude plugin validate ./plugin --strict`.
+
 ## Troubleshooting
 
-- **The skill doesn't activate.** Check that the skill directory is in
-  `~/.claude/skills/` (or that you're in this repository), and mention
-  Foundry, pltr or a RID in your request.
-- **`pltr commands` doesn't exist.** Your pltr is older than the skill:
-  upgrade it (`uv tool upgrade pltr-cli`).
+- **The skill doesn't activate.** Check that the plugin is installed and
+  enabled (`claude plugin list`), and mention Foundry, pltr or a RID in your
+  request.
+- **A command the skill names doesn't exist.** Your pltr is older than the
+  plugin: upgrade it (`uv tool upgrade pltr-cli`).
 - **A command fails with exit code 3.** pltr found no usable credentials;
   run `pltr verify` to see which source it tried.
 

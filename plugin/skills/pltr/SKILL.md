@@ -1,6 +1,6 @@
 ---
-name: pltr-cli
-description: Work with Palantir Foundry through the pltr CLI, which covers every Foundry Platform API endpoint. Datasets and files, SQL, ontologies and objects, actions, builds and schedules, folders, projects, spaces, permissions and markings, users and groups, models, streams, media sets, AIP agents and more. Use it when the user mentions Foundry, pltr, a Foundry RID (ri.*), datasets, ontology objects, builds or schedules.
+name: pltr
+description: Work with Palantir Foundry through the pltr CLI, which covers every Foundry Platform API endpoint. Datasets and files, SQL, ontologies and objects, actions, builds and schedules, folders, projects, spaces, permissions and markings, users and groups, models, streams, media sets, AIP agents and more. Use it when the user mentions Foundry, pltr, a Foundry RID (ri.*), datasets, ontology objects or types, builds or schedules.
 ---
 
 # pltr: Palantir Foundry from the command line
@@ -12,12 +12,14 @@ two kinds of commands:
   `pltr orchestration`, `pltr folder`, `pltr admin`, ...) are the polished
   path for common tasks, with friendly arguments and tables.
 - **Generated commands** (`pltr api <namespace> <resource> <method>`) mirror
-  the SDK one to one: one command per SDK method (390). Use them for
+  the SDK one to one: one command per SDK method. Use them for
   anything the curated commands don't cover, or when you want the API's
   exact request and response shapes.
 
-This skill needs a pltr release that has `pltr commands`. Check with
-`pltr commands --help`; older releases lack the JSON contract described here.
+This skill is written for the pltr release whose version matches the plugin
+that ships it. If a command or option it names doesn't exist, the installed
+pltr is older (`pltr --version`): ask the user to upgrade it with
+`uv tool upgrade pltr-cli`.
 
 ## 1. Find the command; don't guess
 
@@ -311,9 +313,8 @@ in needs an OAuth client ID from the user, with the app's redirect URIs
 registered in Developer Console. To host the built app on Foundry, see §6e.
 
 The object, link and action types must already exist. The Platform API
-can't create them, so neither can pltr: ask the user to create them in
-Ontology Manager (or in an Ontology as Code repository, where their stack
-has one), then check them with `pltr context ontology`.
+can't create them, so neither can pltr: hand them off (§6f), then check them
+with `pltr context ontology`.
 
 ## 6e. Hosting a web app: `pltr site deploy`
 
@@ -353,6 +354,36 @@ subdomain requested there and approved, the domain added to Control Panel's
 network ingress allowlist (otherwise visitors get an ingress 403), and
 `https://<subdomain>/auth/callback` registered as a redirect URL of the
 application.
+
+## 6f. Handoffs: what the Platform API can't do
+
+pltr uses only Foundry's public Platform API, and some steps aren't in it:
+above all creating or changing object, link and action types, and also
+publishing a function or creating a Developer Console application or a code
+repository. The
+[gap page](https://github.com/anjor/pltr-cli/blob/main/docs/platform-api-gaps.md)
+lists them all. Don't look for a workaround in pltr. Hand the step off:
+
+1. **If Palantir MCP is connected** (its tools are in your session), use it
+   for the step, for example to create the object, link and action types.
+2. **Otherwise, write an exact spec for the user**, and wait until they say
+   it's done:
+   - an object type: its API name, each property with its type, the primary
+     key, and the backing dataset (RID or path) with the column behind each
+     property;
+   - an action type: its parameters with their types, and what it edits
+     (which object type and properties, and whether it creates, modifies or
+     deletes objects).
+3. **Check the result with pltr** before you build on it, and tell the user
+   about anything that differs from the spec:
+
+   ```bash
+   pltr context ontology <ontology> --types <ObjectType>
+   pltr assert objects <ontology> <ObjectType> --min-count 1
+   ```
+
+pltr does the rest: data, SQL, builds, OSDK generation, site deploys and
+checking results.
 
 ## 7. Workflows
 

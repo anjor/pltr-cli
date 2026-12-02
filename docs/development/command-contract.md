@@ -84,7 +84,7 @@ Import everything from `pltr.contract` and nothing from its submodules.
    `CHANGELOG.md` (see [Changelog](#changelog)).
 7. **Agent skill:** when you add or change a command (its help, options or
    metadata), run `uv run python scripts/generate_skill_reference.py` and
-   commit `claude_skill/reference/`. A test fails while the reference is
+   commit `plugin/skills/pltr/reference/`. A test fails while the reference is
    stale.
 
 ## Before and after: `pltr folder get`

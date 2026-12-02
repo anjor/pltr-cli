@@ -52,7 +52,7 @@ src/pltr/
 └── utils/              # helpers for completion and alias resolution
 scripts/
 ├── generate_api_commands.py     # regenerate `pltr api` from the SDK
-├── generate_skill_reference.py  # regenerate claude_skill/reference from the manifest
+├── generate_skill_reference.py  # regenerate plugin/skills/pltr/reference from the manifest
 ├── check_sdk_calls.py           # the SDK call check (docs/development/sdk-guardrail.md)
 ├── check_command_metadata.py    # curated commands' sdk= metadata vs. their service calls
 ├── coverage.py                  # which commands reach each SDK method

@@ -303,7 +303,23 @@ mapping, paging, the destructive list and how the commands are generated.
 ## Using pltr from agents
 
 pltr is built to be driven by AI agents (Claude Code, Codex, ...) and
-scripts as much as by people. An agent works in four steps:
+scripts as much as by people.
+
+**Set up Claude Code in one paste.** This installs pltr and the `pltr`
+Claude Code plugin, which carries the
+[agent skill](docs/user-guide/claude-skill.md):
+
+```bash
+uv tool install pltr-cli
+claude plugin marketplace add anjor/pltr-cli
+claude plugin install pltr@pltr-cli
+```
+
+Then authenticate (see [Authentication](#-authentication)) and check with
+`pltr verify`. Other agents can read the same skill from
+[`plugin/skills/pltr/SKILL.md`](plugin/skills/pltr/SKILL.md).
+
+An agent works in four steps:
 
 1. **Authenticate headless** with environment variables, no setup needed
    (see [Headless use](#headless-use-ci-containers-and-ai-agents)):
@@ -404,8 +420,9 @@ Foundry without the SDK, or make no Foundry call say so (exit 2,
 
 `pltr commands list --format json` prints the whole manifest, one entry per
 command, deterministically (sorted, no timestamps). The
-[Claude Code skill](docs/user-guide/claude-skill.md) in `claude_skill/` packages
-these rules for agents, with a command reference generated from the manifest.
+[agent skill](docs/user-guide/claude-skill.md) in `plugin/skills/pltr/`
+packages these rules for agents, with a command reference generated from the
+manifest.
 
 ## 📚 Documentation
 
@@ -417,7 +434,7 @@ these rules for agents, with a command reference generated from the manifest.
 - **[Common Workflows](docs/user-guide/workflows.md)**: multi-step tasks
 - **[Pagination](docs/pagination.md)**: paging options and the paged JSON shape
 - **[Command Aliases](docs/user-guide/aliases.md)**: shortcuts for long commands
-- **[Claude Code skill](docs/user-guide/claude-skill.md)**: using pltr from Claude Code
+- **[Claude Code plugin](docs/user-guide/claude-skill.md)**: using pltr from Claude Code and other agents
 - **[Troubleshooting](docs/user-guide/troubleshooting.md)**: common problems and their fixes
 
 ### 🔧 Developer Resources
@@ -667,7 +684,7 @@ its own docs: every SDK call is checked against the installed SDK's real
 signatures and preview rules, the generated `pltr api` commands and the
 agent skill's reference must be up to date, every command is run against
 stubbed API errors to check its output contract, and every `pltr` example in
-the README, `docs/` and `claude_skill/` must name real commands and options.
+the README, `docs/` and `plugin/skills/pltr/` must name real commands and options.
 
 ### Project Architecture
 

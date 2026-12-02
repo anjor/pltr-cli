@@ -22,6 +22,7 @@ Flags:
 """
 
 import argparse
+import json
 import re
 import subprocess
 import sys
@@ -83,6 +84,17 @@ def update_version_in_init_py(new_version):
     init_py_path.write_text(updated_content)
 
     print(f"Updated src/pltr/__init__.py __version__ to {new_version}")
+
+
+PLUGIN_JSON = Path("plugin/.claude-plugin/plugin.json")
+
+
+def update_version_in_plugin_json(new_version):
+    """Update the Claude Code plugin's version (it matches pltr's)."""
+    manifest = json.loads(PLUGIN_JSON.read_text())
+    manifest["version"] = new_version
+    PLUGIN_JSON.write_text(json.dumps(manifest, indent=2) + "\n")
+    print(f"Updated {PLUGIN_JSON} version to {new_version}")
 
 
 def validate_version(version):
@@ -170,7 +182,9 @@ def update_uv_lock():
 def create_release_commit_and_tag(version, release_type, push_mode="ask"):
     """Create release commit and tag"""
     # Stage the version file changes
-    run_git_command("git add pyproject.toml src/pltr/__init__.py uv.lock")
+    run_git_command(
+        f"git add pyproject.toml src/pltr/__init__.py {PLUGIN_JSON} uv.lock"
+    )
 
     # Create release commit
     commit_message = f"{release_type}: Release version {version}"
@@ -322,7 +336,9 @@ def main():
     if args.dry_run:
         print("\nDry run mode - would perform these actions:")
         print(f"1. Update pyproject.toml version to {new_version}")
-        print(f"2. Update src/pltr/__init__.py __version__ to {new_version}")
+        print(
+            f"2. Update src/pltr/__init__.py __version__ and {PLUGIN_JSON} to {new_version}"
+        )
         print("3. Update uv.lock file")
         print(f"4. Create git commit: '{release_type}: Release version {new_version}'")
         print(f"5. Create git tag: v{new_version}")
@@ -350,7 +366,9 @@ def main():
     print(f"\nAbout to create release {new_version}")
     print("This will:")
     print(f"1. Update pyproject.toml version to {new_version}")
-    print(f"2. Update src/pltr/__init__.py __version__ to {new_version}")
+    print(
+        f"2. Update src/pltr/__init__.py __version__ and {PLUGIN_JSON} to {new_version}"
+    )
     print("3. Update uv.lock file")
     print(f"4. Create git commit and tag v{new_version}")
     if args.push:
@@ -379,6 +397,7 @@ def main():
     # Perform release
     update_version_in_pyproject(new_version)
     update_version_in_init_py(new_version)
+    update_version_in_plugin_json(new_version)
     update_uv_lock()  # Update uv.lock with new version
     create_release_commit_and_tag(new_version, release_type, push_mode)
 
