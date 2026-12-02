@@ -10,4 +10,4 @@ pltr's commands call Foundry's public, documented Platform API through Palantir'
 
 ## Consequences
 
-Two older commands call undocumented endpoints directly, and are labeled as exceptions in their code: `dataset schema apply` (schema inference and foundry-metadata) and `language-models enroll`. They stay until they can be replaced, and no new exceptions are added. `dataset schema set --from-csv` already does the Platform API version of `schema apply`: it infers the schema locally and writes it with `Dataset.put_schema`.
+Two older commands call undocumented endpoints directly, and are labeled as exceptions in their code: `dataset schema apply` (schema inference and foundry-metadata) and `language-models enroll`. They stay until they can be replaced, and no new exceptions are added. `schema apply` can't move to the Platform API yet: `Dataset.put_schema` can't say that a CSV file has a header row, so Foundry reads the header as data (tested on 2026-12-02, #239).
