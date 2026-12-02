@@ -15,3 +15,17 @@ This project is a CLI that wraps around the SDK to give a CLI interface.
 2. Remove non-working commands rather than showing confusing errors
 3. Focus on excellence in the features that do work
 4. Provide clear guidance about the RID-based nature of the API
+
+## Agent skills
+
+### Issue tracker
+
+Issues live in GitHub Issues for anjor/pltr-cli, managed with the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Default vocabulary: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
