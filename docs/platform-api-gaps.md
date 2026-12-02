@@ -26,7 +26,7 @@ When a task needs a step in the table:
 
 1. If Palantir MCP is connected, use it for that step.
 2. If it isn't, write an exact spec for a person and wait for them. For an object type, give its properties, their types, the primary key and the backing dataset. For an action, give its parameters and what it edits.
-3. Check the result with pltr, for example `pltr context ontology --types <ObjectType>` or `pltr assert objects`.
+3. Check the result with pltr, for example `pltr context ontology <ontology> --types <ObjectType>` or `pltr assert objects <ontology> <ObjectType> --min-count 1`.
 
 ## Checking a row again
 
