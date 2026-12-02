@@ -431,16 +431,6 @@ def get_schema(
 @pltr_command(sdk="datasets.Dataset.put_schema", destructive=True)
 def set_schema(
     dataset_rid: DatasetRid,
-    from_csv: Annotated[
-        Optional[Path],
-        typer.Option(
-            "--from-csv",
-            exists=True,
-            dir_okay=False,
-            help="Infer the schema from a local CSV file (header and first 100 rows).",
-            show_default=False,
-        ),
-    ] = None,
     json_schema: Annotated[
         Optional[str],
         typer.Option(
@@ -476,9 +466,18 @@ def set_schema(
         typer.Option(
             "--dataframe-reader",
             click_type=click.Choice(DATAFRAME_READERS, case_sensitive=False),
-            help="How Foundry reads the dataset's files with this schema "
-            "(default: PARQUET). Use CSV for CSV files you uploaded.",
+            help="How Foundry reads the files (default: PARQUET); CSV reads "
+            "every line as data, so it only fits CSV files with no header row; "
+            "for CSV files with a header, use 'pltr dataset schema apply'.",
             show_default=False,
+        ),
+    ] = None,
+    from_csv: Annotated[
+        Optional[str],
+        typer.Option(
+            "--from-csv",
+            hidden=True,
+            help="Removed: Foundry read the CSV header row as data.",
         ),
     ] = None,
     yes: YesOption = False,
@@ -488,25 +487,24 @@ def set_schema(
 ):
     """Replace a dataset's schema on a branch.
 
-    Give the schema with exactly one of --from-csv, --json or --json-file.
-    Field types: ARRAY, BINARY, BOOLEAN, BYTE, DATE, DECIMAL, DOUBLE, FLOAT,
-    INTEGER, LONG, MAP, SHORT, STRING, STRUCT, TIMESTAMP. Asks for
-    confirmation; --yes skips it.
+    Give the schema with exactly one of --json or --json-file. Field types:
+    ARRAY, BINARY, BOOLEAN, BYTE, DATE, DECIMAL, DOUBLE, FLOAT, INTEGER, LONG,
+    MAP, SHORT, STRING, STRUCT, TIMESTAMP. Asks for confirmation; --yes skips
+    it. For CSV files with a header row, use 'pltr dataset schema apply': with
+    a schema set here, Foundry reads the header row as data.
     """
-    given = [value is not None for value in (from_csv, json_schema, json_file)]
-    if sum(given) != 1:
-        raise typer.BadParameter(
-            "pass exactly one of --from-csv, --json or --json-file"
-        )
-    service = DatasetService(profile=profile)
     if from_csv is not None:
-        try:
-            schema = service.infer_schema_from_csv(from_csv)
-        except ValueError as exc:  # no header row, not UTF-8
-            raise typer.BadParameter(str(exc), param_hint="'--from-csv'") from exc
-        info(f"Inferred {_count_fields(schema)} from {from_csv}")
-        origin = f"Schema inferred from {from_csv}"
-    elif json_schema is not None:
+        raise typer.BadParameter(
+            "with a schema set through the API, Foundry reads the header row "
+            "of a CSV file as data, so this option was removed. Upload the CSV "
+            "file, then run 'pltr dataset schema apply DATASET_RID' to infer "
+            "the schema from it",
+            param_hint="'--from-csv'",
+        )
+    if (json_schema is None) == (json_file is None):
+        raise typer.BadParameter("pass exactly one of --json or --json-file")
+    service = DatasetService(profile=profile)
+    if json_schema is not None:
         document = load_json_input(json_schema, param_hint="'--json'")
         schema = _parse_schema(document, "'--json'")
         origin = "Schema from --json"

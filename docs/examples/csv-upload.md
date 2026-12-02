@@ -120,23 +120,16 @@ files, from the files on the branch, and applies it. Foundry's public API has no
 schema inference, so this command calls Foundry's internal schema-inference and
 foundry-metadata endpoints directly (a documented exception to pltr's SDK-only rule).
 
-### Infer the Schema from a Local CSV File
-
-```bash
-pltr dataset schema set "$DATASET_RID" --from-csv sales_data.csv \
-  --dataframe-reader CSV --yes
-pltr dataset schema get "$DATASET_RID" --format json
-```
-
-pltr reads the header and the first 100 rows and picks a type for each column
-(INTEGER, DOUBLE, BOOLEAN, DATE, TIMESTAMP, else STRING); a column with empty values
-is nullable. Spaces and hyphens in column names become underscores. The API reads
-files as Parquet unless you pass `--dataframe-reader`, so pass `CSV` for CSV files.
+For CSV files with a header row, `schema apply` is the only way to get a readable
+table. The public API's schema can't say that a file has a header row, so with a
+schema from `schema set --dataframe-reader CSV`, Foundry reads every line as data,
+the header included.
 
 ### Define the Schema Yourself
 
-Give the schema in the API's format, inline, from a file (`@schema.json` or
-`--json-file`), or as the JSON output of `pltr dataset schema get`:
+`schema set` fits Parquet or Avro files, and CSV files with no header row. Give the
+schema in the API's format, inline, from a file (`@schema.json` or `--json-file`), or
+as the JSON output of `pltr dataset schema get`:
 
 ```bash
 SCHEMA_JSON='{
@@ -150,6 +143,7 @@ SCHEMA_JSON='{
   ]
 }'
 
+# CSV files with no header row
 pltr dataset schema set "$DATASET_RID" --json "$SCHEMA_JSON" --dataframe-reader CSV --yes
 
 # Copy the schema of one dataset to another
@@ -294,8 +288,8 @@ if __name__ == "__main__":
 - Prefer `pltr dataset files upload <directory>`: one atomic change, aborted on failure.
 - Use `--path` to organize files in folders inside the dataset, and timestamps to
   avoid name collisions.
-- Use `schema apply` after uploading CSV files; use `schema set` when you need exact
-  types.
+- Use `schema apply` after uploading CSV files; use `schema set` for Parquet or Avro
+  files, or CSV files with no header row.
 - Validate CSV headers before uploading, and test scripts on a small dataset first.
 
 ## Troubleshooting
@@ -312,7 +306,8 @@ if __name__ == "__main__":
 5. **Schema issues**:
    - Check the current schema: `pltr dataset schema get <dataset_rid>`.
    - Re-infer it from the uploaded files: `pltr dataset schema apply <dataset_rid> --yes`.
-   - If reads fail after `schema set`, check `--dataframe-reader` (CSV for CSV files).
+   - If reads fail after `schema set` on CSV files, the files probably have a header
+     row, which Foundry reads as data: use `schema apply` instead.
 
 ## Related Documentation
 
