@@ -14,6 +14,7 @@ on the official `foundry-platform-sdk`. Start with the
 - **[Common Workflows](user-guide/workflows.md)**: multi-step tasks and scripts
 - **[Command Aliases](user-guide/aliases.md)**: shortcuts for commands you type often
 - **[Claude Code Skill](user-guide/claude-skill.md)**: using pltr from Claude Code
+- **[Platform API gaps](platform-api-gaps.md)**: what a coding agent can't do through the Platform API, and who it hands off to
 - **[Troubleshooting](user-guide/troubleshooting.md)**: common problems and their fixes
 
 ## Examples
