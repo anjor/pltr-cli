@@ -15,7 +15,8 @@ Each row was checked against the [Python SDK](https://github.com/palantir/foundr
 | Create a code repository | Nothing | A person | 2026-12-02 | The OSDK spike on 2026-11-08; SDK `develop` |
 | Create a network egress policy for Data Connection | A connection can refer to policies that already exist (`networkEgressPolicyRids`), but nothing creates one. | A person in Control Panel | 2026-12-02 | The Data Connection trial on 2026-11-11 (#235's `PLAN.md`); SDK `develop` |
 | Find out why a Data Connection file import failed | In the trial, the failed import gave no reason through the API. | A person, from the import's page | 2026-11-11 | The Data Connection trial on 2026-11-11 |
-| Infer a dataset's schema | `Dataset.put_schema` writes a schema, but nothing infers one. | None needed: `pltr dataset schema set --from-csv` infers the schema locally. `pltr dataset schema apply` calls undocumented endpoints until #239 lands. | 2026-12-02 | ADR 0001 |
+| Infer a dataset's schema | `Dataset.put_schema` writes a schema, but nothing infers one. | `pltr dataset schema apply` calls undocumented endpoints, an exception that ADR 0001 records. | 2026-12-02 | ADR 0001 |
+| Set a schema on CSV files that have a header row | `DatasetSchema` is only a list of fields, so it can't say that a file has a header. After `put_schema` with `dataframeReader: CSV`, Foundry reads the header row as data: an all-STRING schema shows it as the first row, and typed columns fail to read. | `pltr dataset schema apply`, as above | 2026-12-02 | Tested on the demo stack (#239, #242) |
 | Enroll a language model for API use | `language_models` calls Anthropic and OpenAI models, and nothing enrolls one. | `pltr language-models enroll` calls an undocumented endpoint, an exception that ADR 0001 records. | 2026-12-02 | SDK `develop` |
 | Read lineage | Nothing | None | 2026-12-02 | [Forum request](https://community.palantir.com/t/expose-resource-lineage-as-a-public-api/6496) |
 
