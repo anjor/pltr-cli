@@ -50,7 +50,7 @@ Contents: [Setup](#setup-configure-verify-commands) ·
 [Audit logs](#audit-logs-pltr-audit) · [Admin](#admin-pltr-admin) ·
 [Aliases, shell and completion](#aliases-shell-and-completion)
 
-## Setup: `configure`, `verify`, `commands`
+## Setup: `configure`, `verify`, `init`, `commands`
 
 A profile holds a Foundry host and credentials; the credentials go to the
 system keyring. The first profile you create becomes the default. Without a
@@ -65,6 +65,8 @@ profile, pltr can use `FOUNDRY_HOST` with `FOUNDRY_TOKEN` (or
 | `configure set-default PROFILE` | Make a profile the default |
 | `configure delete PROFILE` | Delete a profile and its stored credentials (asks first) |
 | `verify` | Check the credentials: fetch your user and show where the credentials came from |
+| `init` | Check the credentials, then write a pltr section for coding agents into the repository's `CLAUDE.md` or `AGENTS.md` |
+| `hook pre-tool-use` | The Claude Code hook of the pltr plugin (see [the plugin](claude-skill.md)) |
 | `commands list [PATH]...` | List every command; with `--format json`, the whole manifest |
 | `commands search TEXT...` | Search commands by name, description and SDK method, best match first |
 | `commands show COMMAND...` | Show one command's manifest entry: usage, arguments, options and more |
@@ -87,6 +89,9 @@ pltr configure delete old-profile --yes
 pltr verify
 pltr verify --profile dev --format json   # {"authSource": {...}, "user": {...}}
 
+# Set up a project repository for coding agents (run it in the repository)
+pltr init --ontology my-ontology --path "/My Space/My Project/orders"
+
 # Find commands
 pltr commands search "list dataset branches"
 pltr commands show dataset branches list --format json
@@ -96,6 +101,14 @@ pltr commands list api datasets
 `pltr verify` fetches your user with the SDK's `User.get_current`; OAuth
 clients need the `api:admin-read` scope for it, or verify exits with code 4.
 `pltr commands` makes no Foundry call.
+
+`pltr init` checks the credentials the same way, and when they fail it says
+what's missing and writes nothing. Then it writes a section between
+`<!-- pltr:begin -->` and `<!-- pltr:end -->` into `CLAUDE.md`, or into
+`AGENTS.md` when only that exists, or into a new `CLAUDE.md`. The section
+names the host, the profile (never a token), the `--ontology` and each
+`--path` you give, and where the agent skill is. Run it again to change the
+section: it replaces the old one.
 
 ## Datasets: `pltr dataset`
 
