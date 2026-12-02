@@ -243,12 +243,11 @@ Replace a dataset's schema on a branch.
 `pltr dataset schema set DATASET_RID [OPTIONS]`
 
 - `DATASET_RID` (RID or path): Dataset RID (ri.foundry.main.dataset.<id>).
-- `--from-csv` PATH: Infer the schema from a local CSV file (header and first 100 rows).
 - `--json` TEXT: Schema as JSON, inline or @file.json: {"fieldSchemaList": [{"name": "id", "type": "LONG", "nullable": false}]}.
 - `--json-file` PATH: Path of a JSON file with the schema (same forms as --json).
 - `--branch` TEXT: Branch name (default: the dataset's default branch, master on most enrollments).
 - `--transaction-rid` TEXT: Transaction the schema applies to (default: the latest committed transaction).
-- `--dataframe-reader` AVRO|CSV|PARQUET|DATASOURCE: How Foundry reads the dataset's files with this schema (default: PARQUET).
+- `--dataframe-reader` AVRO|CSV|PARQUET|DATASOURCE: How Foundry reads the files (default: PARQUET); CSV reads every line as data, so it only fits CSV files with no header row; for CSV files with a header, use 'pltr dataset schema apply'.
 - **destructive** (asks first; `--yes` skips) · SDK: `datasets.Dataset.put_schema`
 
 ## pltr dataset transactions

@@ -1,8 +1,8 @@
 # Setup checklist
 
 Do this before the rehearsal. It covers everything in the Foundry UI except
-the object type and action, which are created on camera. Allow a day: the
-website subdomain needs approval.
+the object type and action, which are created on camera. On the demo stack
+the Developer Console application and its subdomain take minutes.
 
 ## Foundry
 
@@ -18,8 +18,8 @@ website subdomain needs approval.
   - [ ] An OAuth client for a single-page app (public client, no secret).
   - [ ] Redirect URIs `http://localhost:8080/auth/callback` and
         `https://<subdomain>/auth/callback`.
-  - [ ] Website hosting turned on, with a subdomain requested. **Wait for
-        approval.**
+  - [ ] Website hosting turned on, with a subdomain requested. Wait for
+        approval, which takes minutes on the demo stack.
   - [ ] The subdomain's domain added to Control Panel's network ingress
         allowlist. Without it, the hosted app answers 403.
   - [ ] Note the application RID, the client ID and the subdomain for
