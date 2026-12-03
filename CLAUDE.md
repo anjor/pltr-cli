@@ -3,6 +3,7 @@
 The basis of the SDK is https://github.com/palantir/foundry-platform-python. Their main
 branch is develop and not main.
 This project is a CLI that wraps around the SDK to give a CLI interface.
+Before you push, run `uv run python scripts/lint.py` (CI's lint-and-format job, step for step) plus `uv run pytest`, `uv run ruff check .` and `uv run mypy src/pltr` (the `test` job).
 
 ## Python guidance
 

@@ -3,8 +3,8 @@ name: CI
 on:
   push:
     branches: [ main ]
+  # Every PR, whatever its base, so stacked PRs get CI too.
   pull_request:
-    branches: [ main ]
 
 jobs:
   test:
@@ -152,31 +152,6 @@ jobs:
       run: |
         uv sync --dev
 
-    - name: Check code formatting with ruff
+    - name: Run the lint checks (scripts/lint.py, the same command as locally)
       run: |
-        uv run ruff format --check .
-
-    - name: Check every SDK call against the installed SDK (#185)
-      run: |
-        uv run python scripts/check_sdk_calls.py
-
-    - name: Check generated API commands are up to date (#186)
-      run: |
-        uv run python scripts/generate_api_commands.py --check
-
-    - name: Report SDK method coverage (#186)
-      run: |
-        uv run python scripts/coverage.py
-
-    - name: Check curated commands' SDK metadata matches their calls (#188)
-      run: |
-        uv run python scripts/check_command_metadata.py
-
-    - name: Check the generated agent skill reference is up to date (#188)
-      run: |
-        uv run python scripts/generate_skill_reference.py --check
-
-    - name: Run security checks (if configured)
-      run: |
-        # Add security scanning tools here if needed
-        echo "Security checks placeholder - add tools like bandit, safety, etc."
+        uv run python scripts/lint.py

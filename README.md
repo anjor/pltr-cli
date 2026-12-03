@@ -684,6 +684,7 @@ uv run pytest
 uv run ruff check .
 uv run ruff format --check .
 uv run mypy src/pltr
+uv run python scripts/lint.py   # CI's lint-and-format job, step for step
 ```
 
 `uv run pytest` also runs the checks that keep pltr honest about the SDK and
