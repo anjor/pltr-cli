@@ -1,6 +1,6 @@
 {
   "name": "pltr",
-  "version": "0.20.0",
+  "version": "0.21.0",
   "description": "Build on Palantir Foundry from Claude Code with the pltr CLI: a skill that finds and runs pltr commands and says what to hand off, and a hook that asks before a destructive command runs with --yes.",
   "author": {
     "name": "anjor"

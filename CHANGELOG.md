@@ -12,6 +12,16 @@ and pull requests. Numbers in parentheses are pull requests or issues.
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-12-03
+
+This release makes pltr a Claude Code plugin. One install gives an agent
+the pltr skill, a hook that asks before a destructive command runs with
+`--yes`, and `pltr init` to point a repository's `CLAUDE.md` at pltr. The
+skill hands off what the Platform API can't do, such as creating object
+types, to Palantir MCP or to a person. **Breaking:** `dataset schema set
+--from-csv` is removed, and `pltr cp` no longer sets a schema on a copy of
+CSV files; run `pltr dataset schema apply` instead.
+
 ### Breaking changes
 
 - **CSV datasets with a header row get their schema from `schema apply`
@@ -1522,7 +1532,8 @@ No changes to pltr itself; only the version number changed.
   and OAuth2 profiles, with credentials in the system keyring),
   `pltr verify`, `pltr dataset get` and `pltr dataset create`.
 
-[Unreleased]: https://github.com/anjor/pltr-cli/compare/v0.20.0...HEAD
+[Unreleased]: https://github.com/anjor/pltr-cli/compare/v0.21.0...HEAD
+[0.21.0]: https://github.com/anjor/pltr-cli/compare/v0.20.0...v0.21.0
 [0.20.0]: https://github.com/anjor/pltr-cli/compare/v0.19.0...v0.20.0
 [0.19.0]: https://github.com/anjor/pltr-cli/compare/v0.18.0...v0.19.0
 [0.18.0]: https://github.com/anjor/pltr-cli/compare/v0.17.0...v0.18.0
