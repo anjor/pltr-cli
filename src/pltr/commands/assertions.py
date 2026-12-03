@@ -188,7 +188,8 @@ def assert_dataset(
             "--schema",
             help=(
                 "File with the expected schema: the output of `pltr dataset "
-                'schema get --format json`, or {"fieldSchemaList": [...]}. '
+                "schema get <dataset-rid> --format json`, or "
+                '{"fieldSchemaList": [...]}. '
                 "Same column names and types; order doesn't matter."
             ),
         ),

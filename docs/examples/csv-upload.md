@@ -285,7 +285,7 @@ if __name__ == "__main__":
 
 ## Tips
 
-- Prefer `pltr dataset files upload <directory>`: one atomic change, aborted on failure.
+- Prefer `pltr dataset files upload <directory> <dataset-rid>`: one atomic change, aborted on failure.
 - Use `--path` to organize files in folders inside the dataset, and timestamps to
   avoid name collisions.
 - Use `schema apply` after uploading CSV files; use `schema set` for Parquet or Avro

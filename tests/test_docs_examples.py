@@ -5,11 +5,17 @@ The test reads README.md, docs/**/*.md and plugin/**/*.md, finds the
 in inline code, and resolves each one against the command tree that
 `pltr.contract.iter_commands` walks (curated commands and the generated
 `pltr api` tree), with `pltr.invocations`, which `pltr hook pre-tool-use`
-also uses. An example fails when it names a command that doesn't
-exist, uses an option the command doesn't have, or passes more positional
+also uses. An example fails when it names a command that doesn't exist, uses
+an option the command doesn't have, or passes more or fewer positional
 arguments than the command takes. Hidden commands and options count as
 missing: they are deprecated aliases kept for one release, and the docs
 should show their replacement.
+
+Inline code that passes no value names a command or option in a sentence
+(`pltr assert objects`, `pltr cp -r`) rather than running it, so it may leave
+out required arguments. Every other example must pass them: a code block
+line, or inline code that passes an argument or an option value. `--help` and
+`...` lift the rule.
 
 What the checker skips:
 - placeholders in place of a command or argument (`<rid>`, `{rid}`,
@@ -29,7 +35,7 @@ import re
 import shlex
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Dict, Iterator, List, Optional, Sequence, Set, Tuple
+from typing import Dict, Iterator, List, Literal, Optional, Sequence, Set, Tuple
 
 import click
 import pytest
@@ -66,6 +72,11 @@ _ANGLE_PLACEHOLDER = re.compile(r"<[A-Za-z][^<>\n]*?>")
 _NUMBER = re.compile(r"^-?\d+(\.\d+)?$")
 
 
+#: Where an example sits: a code block line, inline code, or the command an
+#: alias stands for (a prefix that never runs on its own).
+Source = Literal["block", "inline", "alias"]
+
+
 @dataclass(frozen=True)
 class Example:
     """One `pltr` invocation found in a Markdown file."""
@@ -73,6 +84,7 @@ class Example:
     file: str
     line: int
     words: Tuple[str, ...]  # the words after `pltr`
+    source: Source = "inline"
 
     @property
     def text(self) -> str:
@@ -96,8 +108,8 @@ def _strip_comment(line: str) -> str:
     return line
 
 
-def snippets(text: str) -> Iterator[Tuple[int, str, bool]]:
-    """(line number, code, from a code block) for every shell code block line
+def snippets(text: str) -> Iterator[Tuple[int, str, Source]]:
+    """(line number, code, source) for every shell code block line
     (continuation lines joined) and every inline code span."""
     fence = ""
     language = ""
@@ -130,14 +142,14 @@ def snippets(text: str) -> Iterator[Tuple[int, str, bool]]:
             if code.endswith("\\"):
                 pending += code[:-1] + " "
                 continue
-            yield pending_line, pending + code, True
+            yield pending_line, pending + code, "block"
             pending = ""
         elif match:
             fence = match.group(1)
             language = match.group(2).lower()
         else:
             for span in _INLINE_CODE.finditer(line):
-                yield number, span.group(2).strip(), False
+                yield number, span.group(2).strip(), "inline"
 
 
 def _substitutions(code: str) -> Tuple[str, List[str]]:
@@ -198,7 +210,7 @@ def _lex(code: str) -> Optional[List[str]]:
 def find_examples(file: str, text: str) -> List[Example]:
     """Every `pltr` invocation in a Markdown text."""
     examples = []
-    for line, code, in_block in snippets(text):
+    for line, code, source in snippets(text):
         if "pltr" not in code:
             continue
         pending = [code]
@@ -211,7 +223,7 @@ def find_examples(file: str, text: str) -> List[Example]:
             for words in simple_commands(tokens):
                 found = pltr_words(words)
                 if found is not None:
-                    examples.append(Example(file, line, found))
+                    examples.append(Example(file, line, found, source))
     return examples
 
 
@@ -278,15 +290,25 @@ def check(
     command = tree.commands[path]
     if command.hidden:
         return [f"`{shown}` is hidden (a deprecated alias): show its replacement"]
-    return _check_parameters(command, shown, words)
+    return _check_parameters(command, shown, words, example.source)
+
+
+def _runs(source: Source, passes_value: bool) -> bool:
+    """Whether an example is meant to run, and so must pass the command's
+    required arguments. Inline code that passes no value (`pltr assert
+    objects`, `pltr cp -r`, `pltr space update --name`) names a command or
+    option in a sentence; an alias's command is a prefix."""
+    return source == "block" or (source == "inline" and passes_value)
 
 
 def _check_parameters(
-    command: click.Command, shown: str, words: List[str]
+    command: click.Command, shown: str, words: List[str], source: Source
 ) -> List[str]:
     flags = _flags(command)
     problems = []
     positionals = 0
+    values = 0  # option values passed
+    partial = False  # `--help`, or `...` for words left out on purpose
     index = 0
     while index < len(words):
         word = words[index]
@@ -294,6 +316,8 @@ def _check_parameters(
         bracketed = word.startswith("[-")
         if bracketed:
             word = word.strip("[]")
+        if word in ("...", "…"):
+            partial = True
         if word == "--":
             positionals += len(words) - index
             break
@@ -302,7 +326,10 @@ def _check_parameters(
             if not word.startswith("--") and len(word) > 2:
                 name = word[:2]  # `-fjson`
                 has_value = "attached"
-            if name in ("--help", "--emit-code"):  # --emit-code is global (#192)
+            if name == "--help":
+                partial = True
+                continue
+            if name == "--emit-code":  # a global option (#192)
                 continue
             option = flags.get(name)
             if option is None:
@@ -316,19 +343,25 @@ def _check_parameters(
                     and not words[index].startswith("-")
                 ):
                     index += 1
+                    values += 1
+                values += bool(has_value)
                 continue
             if option.hidden:
                 problems.append(
                     f"`{shown}` option {name} is hidden (a deprecated alias): "
                     "show its replacement"
                 )
-            if not (option.is_flag or option.count or has_value):
-                index += max(option.nargs, 1)
+            if not (option.is_flag or option.count):
+                values += bool(has_value) or index < len(words)
+                if not has_value:
+                    index += max(option.nargs, 1)
             continue
         if not _is_optional_placeholder(word):
             positionals += 1
 
     arguments = [p for p in command.params if isinstance(p, click.Argument)]
+    if not partial and _runs(source, positionals + values > 0):
+        problems.extend(_missing_arguments(arguments, shown, positionals))
     if any(argument.nargs == -1 for argument in arguments):
         return problems
     limit = sum(max(argument.nargs, 1) for argument in arguments)
@@ -340,6 +373,28 @@ def _check_parameters(
     return problems
 
 
+def _missing_arguments(
+    arguments: Sequence[click.Argument], shown: str, positionals: int
+) -> List[str]:
+    """The required arguments that `positionals` words leave unfilled."""
+    missing = []
+    for argument in arguments:
+        if not argument.required:
+            continue
+        needed = max(argument.nargs, 1)  # nargs=-1 and required: at least one
+        if positionals >= needed:
+            positionals -= needed
+        else:
+            positionals = 0
+            missing.append(argument.human_readable_name)
+    if not missing:
+        return []
+    return [
+        f"`{shown}` is missing argument{'s' if len(missing) > 1 else ''} "
+        + ", ".join(missing)
+    ]
+
+
 def _alias_definitions(examples: Sequence[Example]) -> Dict[str, Example]:
     """Aliases defined in a file with `pltr alias add NAME "COMMAND"`, as
     {name: the aliased command as an example}."""
@@ -349,7 +404,9 @@ def _alias_definitions(examples: Sequence[Example]) -> Dict[str, Example]:
         if words[:2] == ("alias", "add") and len(words) >= 4:
             tokens = _lex(words[3])
             if tokens:
-                aliases[words[2]] = Example(example.file, example.line, tuple(tokens))
+                aliases[words[2]] = Example(
+                    example.file, example.line, tuple(tokens), "alias"
+                )
     return aliases
 
 
@@ -488,6 +545,15 @@ def test_find_examples(markdown: str, expected: List[Tuple[str, ...]]) -> None:
         ("pltr folder get a b", "takes 1 argument, this example passes 2"),
         ("pltr dataset get [OPTIONS] DATASET_RID", None),
         ("pltr folder list ri.x [--format json]", None),
+        (
+            "pltr context ontology --types <ObjectType>",
+            "`pltr context ontology` is missing argument ONTOLOGY",
+        ),
+        ("pltr context ontology <ontology> --types <ObjectType>", None),
+        ("pltr assert objects", None),
+        ("pltr cp -r", None),
+        ("pltr context ontology --types X --help", None),
+        ("pltr cp ... --branch X", None),
     ],
 )
 def test_check(tree: CommandTree, example: str, problem: Optional[str]) -> None:
@@ -505,3 +571,19 @@ def test_aliases_are_expanded(tree: CommandTree) -> None:
     aliases = _aliases(examples)
     assert aliases == {"ds": ("dataset", "get")}
     assert [check(tree, e, aliases) for e in examples] == [[], []]
+
+
+def test_code_block_lines_must_pass_required_arguments(tree: CommandTree) -> None:
+    text = (
+        '```bash\npltr alias add co "context ontology --format json"\n'
+        "pltr context ontology\npltr co my-ontology\n```"
+    )
+    examples = find_examples("x.md", text)
+    alias_commands = list(_alias_definitions(examples).values())
+    aliases = _aliases(examples)
+    assert [check(tree, e, aliases) for e in examples + alias_commands] == [
+        [],
+        ["`pltr context ontology` is missing argument ONTOLOGY"],
+        [],
+        [],
+    ]
