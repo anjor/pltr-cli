@@ -55,6 +55,16 @@ and pull requests. Numbers in parentheses are pull requests or issues.
   (#199), and its name is now `pltr`. A copy installed by hand in
   `~/.claude/skills/` doesn't update: remove it and install the plugin.
 
+### Fixed
+
+- **The plugin's hook asks in more cases** (#247). It missed a destructive
+  command with `--yes` after an escaped newline or a tab, `-y` among other
+  short flags (`-yf json`), an alias that passes `--yes` (`pltr nuke`),
+  `uvx --from pltr-cli pltr ...`, `uv run --with X pltr ...`, and pltr run by
+  its path (`./.venv/bin/pltr`). While one of your aliases passes `--yes`,
+  each Bash command that mentions pltr starts pltr to check it (about
+  240 ms). `bash -c '...'` is still not checked.
+
 ## [0.20.0] - 2026-11-11
 
 This release tidies the ontology commands before the dataset-to-OSDK-app

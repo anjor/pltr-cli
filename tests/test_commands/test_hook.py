@@ -150,11 +150,58 @@ def pltr_bin_dir(tmp_path: Path) -> str:
     return f"{tmp_path}:/usr/bin:/bin"
 
 
+@pytest.fixture(autouse=True)
+def _private_config(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """Keep aliases, which the wrapper reads too, out of the real config."""
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "config"))
+
+
+def wrapper_decision(stdin: str, path: str) -> Optional[dict]:
+    result = run_wrapper(stdin, path)
+    assert (result.returncode, result.stderr) == (0, "")
+    return json.loads(result.stdout) if result.stdout else None
+
+
 @pytest.mark.skipif(NO_POSIX_SHELL, reason="runs a POSIX shell script")
-def test_wrapper_asks_for_a_destructive_command_with_yes(pltr_bin_dir: str) -> None:
-    result = run_wrapper(hook_input("pltr space delete ri.x --yes"), pltr_bin_dir)
-    assert result.returncode == 0
-    assert json.loads(result.stdout) == SPACE_DELETE
+@pytest.mark.parametrize(
+    "command, expected",
+    [
+        ("pltr space delete ri.x --yes", SPACE_DELETE),
+        ("pltr space delete ri.x '--yes'", SPACE_DELETE),
+        ("echo hi && pltr space delete ri.x --yes", SPACE_DELETE),
+        ("cd app\npltr space delete ri.x \\\n  --yes", SPACE_DELETE),
+        # #247: JSON writes a newline as \n and a tab as \t.
+        ("pltr space delete ri.x \\\n--yes", SPACE_DELETE),
+        ("pltr space delete ri.x\t--yes", SPACE_DELETE),
+        ("pltr space delete ri.x -yf json", SPACE_DELETE),
+        # #247: an option's value before pltr, and a path to pltr.
+        ("uvx --from pltr-cli pltr space delete ri.x --yes", SPACE_DELETE),
+        ("uv run --with pltr-cli pltr space delete ri.x --yes", SPACE_DELETE),
+        ("./.venv/bin/pltr space delete ri.x --yes", SPACE_DELETE),
+        ("/usr/local/bin/pltr space delete ri.x --yes", SPACE_DELETE),
+        # --yes isn't passed to a destructive pltr command.
+        ("pltr space delete ri.x", None),
+        ("pltr space delete 'ri.x --yes'", None),
+        ("echo pltr space delete ri.x --yes", None),
+        ("grep -r 'pltr space delete --yes' docs", None),
+        ("ls /usr/local/bin/pltr --yes", None),
+        ("pltr alias add nuke 'space delete ri.x --yes'", None),
+    ],
+)
+def test_wrapper(command: str, expected: Optional[dict], pltr_bin_dir: str) -> None:
+    assert wrapper_decision(hook_input(command), pltr_bin_dir) == expected
+
+
+@pytest.mark.skipif(NO_POSIX_SHELL, reason="runs a POSIX shell script")
+def test_wrapper_asks_for_an_alias_that_passes_yes(pltr_bin_dir: str) -> None:
+    AliasManager().add_alias("nuke", "space delete ri.x --yes")
+    assert wrapper_decision(hook_input("pltr nuke"), pltr_bin_dir) == SPACE_DELETE
+
+
+@pytest.mark.skipif(NO_POSIX_SHELL, reason="runs a POSIX shell script")
+@pytest.mark.parametrize("stdin", ["", "not json pltr --yes", '{"tool_input": 1}'])
+def test_wrapper_ignores_input_it_cant_read(stdin: str, pltr_bin_dir: str) -> None:
+    assert wrapper_decision(stdin, pltr_bin_dir) is None
 
 
 @pytest.mark.skipif(NO_POSIX_SHELL, reason="runs a POSIX shell script")
@@ -163,6 +210,8 @@ def test_wrapper_asks_for_a_destructive_command_with_yes(pltr_bin_dir: str) -> N
     ["pltr space delete ri.x", "ls --yes", "pltr space list"],
 )
 def test_wrapper_skips_pltr_when_it_cant_matter(command: str, tmp_path: Path) -> None:
+    # An alias without --yes doesn't make pltr worth calling.
+    AliasManager().add_alias("rmspace", "space delete")
     # A `pltr` that fails loudly: the wrapper must not call it.
     script = tmp_path / "pltr"
     script.write_text("#!/bin/sh\necho called; exit 3\n")
