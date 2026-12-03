@@ -97,6 +97,13 @@ jobs:
           name: python-package-distributions
           path: dist/
 
+      # The Sigstore action builds its venv from the `python` on PATH. The
+      # runner's default became 3.14, where pydantic-core can't build (v0.21.0).
+      - name: Set up Python for Sigstore
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
       - name: Sign the dists with Sigstore
         uses: sigstore/gh-action-sigstore-python@v3.0.1
         with:
