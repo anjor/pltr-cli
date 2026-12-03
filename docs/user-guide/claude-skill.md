@@ -120,10 +120,12 @@ plugin/
 `--yes` lets an agent skip a destructive command's confirmation. The plugin's
 `PreToolUse` hook makes Claude Code ask you first instead. Before each Bash
 command, `plugin/hooks/guard-pltr.sh` checks whether the command mentions
-`pltr` and `--yes` (or `-y`, or the deprecated `--confirm` and `--force`).
-If it does, it passes the hook's input to `pltr hook pre-tool-use`, which
-finds each pltr command in the line (also after `&&`, `;`, `|`, `uv run` or
-`uvx`, and through your aliases) and looks it up in the installed pltr's
+`pltr` and `--yes` (or `-y`, also as in `-yf json`, or the deprecated
+`--confirm` and `--force`), or whether one of your aliases passes `--yes`.
+If so, it passes the hook's input to `pltr hook pre-tool-use`, which finds
+each pltr command in the line (also after `&&`, `;`, `|`, `uv run`,
+`uvx --from pltr-cli`, or by its path, and through your aliases) and looks it
+up in the installed pltr's
 command tree. When one is destructive in the manifest and skips its
 confirmation, Claude Code shows you the command and asks.
 

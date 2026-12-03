@@ -11,9 +11,15 @@ case "$input" in
 *) exit 0 ;;
 esac
 
-# --yes, -y, and the deprecated --confirm and --force aliases of --yes.
-printf '%s' "$input" |
-  grep -Eq -- '(^|[^[:alnum:]_-])(--yes|--confirm|--force|-y)([^[:alnum:]_-]|$)' ||
+# --yes, -y (also among other short flags, as in -yf json), and the
+# deprecated --confirm and --force aliases of --yes. The input is JSON, so a
+# newline or tab before the flag is written \n or \t.
+yes='(^|[^[:alnum:]_-]|\\[nrt])(--yes|--confirm|--force|-[[:alnum:]]*y[[:alnum:]]*)([^[:alnum:]_-]|$)'
+# An alias can pass --yes too, so while one does, any pltr command can matter.
+aliases=${XDG_CONFIG_HOME:-$HOME/.config}/pltr/aliases.json
+
+printf '%s' "$input" | grep -Eq -- "$yes" ||
+  grep -Eqs -- "$yes" "$aliases" ||
   exit 0
 
 command -v pltr >/dev/null 2>&1 || exit 0

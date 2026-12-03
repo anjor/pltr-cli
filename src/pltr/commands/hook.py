@@ -1,7 +1,8 @@
 """`pltr hook`: hooks that coding agents run before a tool call.
 
 The pltr Claude Code plugin runs ``pltr hook pre-tool-use`` before each Bash
-command that mentions pltr and a flag that skips confirmation. The installed
+command that mentions pltr and a flag that skips confirmation (or any that
+mentions pltr, while an alias passes such a flag). The installed
 pltr's own command metadata (the manifest's ``destructive`` flag) decides
 what is destructive, so the plugin ships no list of its own.
 """

@@ -90,31 +90,40 @@ def simple_commands(tokens: Sequence[str]) -> Iterator[List[str]]:
         yield current
 
 
-def pltr_words(words: Sequence[str]) -> Optional[Tuple[str, ...]]:
+def pltr_words(
+    words: Sequence[str], *, paths: bool = False
+) -> Optional[Tuple[str, ...]]:
     """The words after `pltr` if this simple command runs pltr.
 
     `pltr` may follow wrappers (`uv run`, `uvx`, `env`, `time`, ...),
-    environment assignments and options.
+    environment assignments, and options with their values
+    (`uvx --from pltr-cli pltr`). With ``paths``, a path to pltr
+    (`./.venv/bin/pltr`) counts too. The docs checker leaves it off, because
+    Compass paths such as `/<space>/pltr demos` end in `/pltr`.
     """
+    previous = ""
     for index, word in enumerate(words):
-        if word == "pltr":
+        if word == "pltr" or (paths and word.endswith("/pltr")):
             return tuple(words[index + 1 :])
         if not (
             word in WRAPPERS
             or _ENV_ASSIGNMENT.match(word)
             or word.startswith("-")
             or word.isdigit()
+            or (previous.startswith("-") and "=" not in previous)
         ):
             return None
+        previous = word
     return None
 
 
 def invocations(code: str) -> List[Tuple[str, ...]]:
-    """The words after `pltr` of every pltr invocation in shell ``code``."""
+    """The words after `pltr` of every pltr invocation in shell ``code``,
+    including those that run pltr by its path."""
     tokens = lex(code)
     if tokens is None:
         return []
-    found = (pltr_words(words) for words in simple_commands(tokens))
+    found = (pltr_words(words, paths=True) for words in simple_commands(tokens))
     return [words for words in found if words is not None]
 
 
