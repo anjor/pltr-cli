@@ -37,7 +37,7 @@ from pltr.commands import (
     audit,
     widgets,
 )
-from pltr.commands import site
+from pltr.commands import hook, site
 from pltr.commands.cp import cp_command
 from pltr.commands import api as api_commands
 from pltr.commands import manifest as manifest_commands
@@ -154,6 +154,11 @@ app.add_typer(admin.app, name="admin")
 app.add_typer(shell.shell_app, name="shell")
 app.add_typer(completion.app, name="completion", help="Manage shell completions")
 app.add_typer(alias.app, name="alias", help="Manage command aliases")
+app.add_typer(
+    hook.app,
+    name="hook",
+    short_help="Hooks for coding agents (the pltr Claude Code plugin runs them)",
+)
 app.command("cp")(cp_command)
 # Generated commands for every SDK method, loaded lazily (see pltr.commands.api).
 app.add_typer(api_commands.app, name="api", help=api_commands.HELP)

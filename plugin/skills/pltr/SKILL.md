@@ -142,6 +142,8 @@ When pltr knows how to recover, the error object has a `hint` and often a
   named. Show them the exact command first when you're unsure. Never loop a
   destructive command over a list you built yourself without confirming the
   list with the user.
+- In Claude Code, the pltr plugin's hook asks the user before a destructive
+  command runs with `--yes`. If they decline, don't retry it another way.
 - `--confirm` and `--force` (where they meant "skip the prompt") are
   deprecated aliases of `--yes`; use `--yes`.
 - **Beta** commands start their help with `[beta]` and have `beta: true`.
