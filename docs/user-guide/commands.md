@@ -171,8 +171,7 @@ pltr dataset branches delete <dataset-rid> feature-x --yes
 
 # Schema: infer it from the uploaded CSV files, or set it yourself
 pltr dataset schema apply <dataset-rid> --yes
-pltr dataset schema set <dataset-rid> --from-csv sales.csv --yes
-pltr dataset schema set <dataset-rid> --json @schema.json --dataframe-reader CSV --yes
+pltr dataset schema set <dataset-rid> --json @schema.json --yes
 
 # Views
 pltr dataset views create "All regions" --parent-folder <project-or-folder-rid> \
@@ -189,10 +188,11 @@ Notes:
   symlink out of it, or on Windows a `\` or `:` in a name.
 - `schema set --json` takes the API's `{"fieldSchemaList": [...]}`, the JSON
   output of `schema get`, or the older `{"fields": [...]}` form, inline or as
-  `@file.json`. `--from-csv FILE` infers the column types from the header and
-  first 100 rows of a local CSV: `BOOLEAN` (only `true`/`false`), `INTEGER` or
-  `LONG` (by size), `DOUBLE`, `DATE`, `TIMESTAMP`, else `STRING`. The
-  confirmation prompt lists the fields it will set.
+  `@file.json`. The confirmation prompt lists the fields it will set. With
+  `--dataframe-reader CSV`, Foundry reads every line as data, so it only fits
+  CSV files with no header row: for CSV files with a header, use `schema
+  apply`. `--from-csv` was removed for that reason, and now exits 2 with
+  that hint.
 - `schema apply` calls the endpoints Foundry's web interface uses for schema
   inference (direct HTTP, not the SDK). Its `--branch` defaults to `master`.
 - `branches create` starts the new branch at the parent's latest transaction,
@@ -221,10 +221,12 @@ pltr cp <folder-rid> <target-folder-rid> --recursive --dry-run
   isn't the copy's default branch. Then, with `--schema` (the default), the
   source's schema on that branch is put on the committed copy; a source
   without a schema is copied without one. The API doesn't report the
-  source's dataframe reader, so the copy's schema gets `CSV` when every file
-  is a `.csv` file, `AVRO` when every file is `.avro`, and otherwise the
-  API's default (`PARQUET`). A source with no files on the branch gives an
-  empty copy with no schema.
+  source's dataframe reader, so the copy's schema gets `AVRO` when every
+  file is `.avro`, and otherwise the API's default (`PARQUET`). When every
+  file is a `.csv` file, the copy gets no schema, because Foundry would read
+  the header row as data; a warning says to run `pltr dataset schema apply
+  <copy-rid>`. A source with no files on the branch gives an empty copy with
+  no schema.
 - If any step of a dataset copy fails, including the schema, the partial
   copy is moved to the trash and pltr exits with the error. `--no-schema`
   copies only the files.

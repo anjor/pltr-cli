@@ -12,13 +12,10 @@ public API, so it calls Foundry's schema-inference and foundry-metadata
 endpoints through ``BaseService._make_request``.
 """
 
-import csv
-import re
 from contextlib import contextmanager
 from pathlib import Path
 from typing import (
     Any,
-    Dict,
     Iterator,
     List,
     Mapping,
@@ -741,45 +738,6 @@ class DatasetService(BaseService):
             preview=True,
         )
 
-    # ------------------------------------------------- local schema helper
-
-    def infer_schema_from_csv(
-        self, csv_path: Union[str, Path], sample_rows: int = 100
-    ) -> Any:
-        """Infer a ``DatasetSchema`` from a local CSV file.
-
-        Reads the header and the first ``sample_rows`` rows and picks the
-        narrowest type that fits every non-empty value: BOOLEAN (only
-        ``true``/``false``, any case), INTEGER (32-bit), LONG (64-bit),
-        DOUBLE, DATE, TIMESTAMP, else STRING (also for integers too large
-        for LONG, which DOUBLE would round). Column names have spaces and
-        hyphens replaced by underscores. A UTF-8 byte order mark (as Excel
-        writes) is ignored. No API call is made.
-        """
-        from foundry_sdk.v2.core.models import DatasetFieldSchema, DatasetSchema
-
-        csv_path = Path(csv_path)
-        with open(csv_path, "r", encoding="utf-8-sig", newline="") as handle:
-            reader = csv.DictReader(handle)
-            headers = reader.fieldnames
-            if not headers:
-                raise ValueError(f"CSV file {csv_path} has no header row")
-            values: Dict[str, List[str]] = {column: [] for column in headers}
-            for index, row in enumerate(reader):
-                if index >= sample_rows:
-                    break
-                for column in headers:
-                    values[column].append(row.get(column) or "")
-
-        fields = []
-        for column in headers:
-            field_type, nullable = _infer_csv_type(values[column])
-            name = column.strip().replace(" ", "_").replace("-", "_")
-            fields.append(
-                DatasetFieldSchema(name=name, type=field_type, nullable=nullable)  # type: ignore[arg-type]
-            )
-        return DatasetSchema(field_schema_list=fields)
-
 
 # ------------------------------------------------------------------ helpers
 
@@ -813,52 +771,3 @@ def arrow_table(response: Any) -> Any:
     if hasattr(response, "to_pyarrow"):
         return response.to_pyarrow()
     return pa.ipc.open_stream(bytes(response)).read_all()
-
-
-_DATE_PATTERNS = (
-    re.compile(r"^\d{4}-\d{2}-\d{2}$"),  # YYYY-MM-DD
-    re.compile(r"^\d{2}/\d{2}/\d{4}$"),  # MM/DD/YYYY
-    re.compile(r"^\d{2}-\d{2}-\d{4}$"),  # DD-MM-YYYY
-)
-#: The values a BOOLEAN column holds (compared case-insensitively). Not 1/0 or
-#: yes/no: Foundry wouldn't read those as booleans.
-_BOOLEAN_VALUES = {"true", "false"}
-#: Ranges of the INTEGER (32-bit) and LONG (64-bit) field types.
-_INTEGER_RANGE = (-(2**31), 2**31 - 1)
-_LONG_RANGE = (-(2**63), 2**63 - 1)
-
-
-def _infer_csv_type(values: List[str]) -> Tuple[str, bool]:
-    """Return (field type, nullable) for a CSV column's sample values."""
-    non_empty = [value for value in values if value.strip()]
-    nullable = len(non_empty) < len(values) or not non_empty
-    if not non_empty:
-        return "STRING", True
-    if all(value.lower() in _BOOLEAN_VALUES for value in non_empty):
-        return "BOOLEAN", nullable
-    integers = _parse_all(non_empty, int)
-    if integers is not None:
-        for field_type, (low, high) in (
-            ("INTEGER", _INTEGER_RANGE),
-            ("LONG", _LONG_RANGE),
-        ):
-            if all(low <= number <= high for number in integers):
-                return field_type, nullable
-        return "STRING", nullable  # too large for LONG; DOUBLE would round
-    if _parse_all(non_empty, float) is not None:
-        return "DOUBLE", nullable
-    sample = non_empty[:10]
-    for pattern in _DATE_PATTERNS:
-        if all(pattern.match(value) for value in sample):
-            return "DATE", nullable
-    if all("-" in value and ":" in value and len(value) > 10 for value in sample):
-        return "TIMESTAMP", nullable
-    return "STRING", nullable
-
-
-def _parse_all(values: List[str], kind: Any) -> Optional[List[Any]]:
-    """Every value converted with ``kind``, or None if one doesn't convert."""
-    try:
-        return [kind(value) for value in values]
-    except ValueError:
-        return None

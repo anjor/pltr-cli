@@ -1651,14 +1651,6 @@ CHECKS: Tuple[Check, ...] = (
         expect=(any_json,),
     ),
     C(
-        "write.schema-set",
-        f"dataset schema set {NEW_DS} --from-csv {{run.tmp}}/upload/smoke.csv "
-        "--dataframe-reader CSV --yes",
-        "Sets a schema read from a CSV file, for CSV files.",
-        write=True,
-        expect=(has(),),
-    ),
-    C(
         "write.schema-get",
         f"dataset schema get {NEW_DS}",
         "Reads the schema back.",
@@ -1711,7 +1703,7 @@ CHECKS: Tuple[Check, ...] = (
     C(
         "write.cp",
         f"cp {NEW_DS} {{created.folder}}",
-        "Copies the dataset (files and schema) into the folder.",
+        "Copies the dataset into the folder (CSV files: no schema).",
         write=True,
         expect=(paged(min_items=1),),
         capture={"created.dataset_copy": "data.0.rid"},

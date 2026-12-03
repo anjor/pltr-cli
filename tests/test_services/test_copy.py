@@ -42,7 +42,7 @@ UPLOAD_DENIED = fj.error(
     {
         "datasetRid": NEW_DATASET_RID,
         "transactionRid": fs.TRANSACTION_RID,
-        "path": "data/part-0.csv",
+        "path": "data/part-0.parquet",
     },
 )
 
@@ -66,7 +66,7 @@ def calls(stub):
 COPY_BRANCHES = dj.page([dj.branch("master", None)])
 
 
-def queue_files_copy(stub, paths=("data/part-0.csv",), create_branch=None):
+def queue_files_copy(stub, paths=("data/part-0.parquet",), create_branch=None):
     """Queue the responses of a dataset copy up to the commit of its files.
 
     ``create_branch``: the branch the copy gets (``Branch.create``), for a
@@ -80,7 +80,7 @@ def queue_files_copy(stub, paths=("data/part-0.csv",), create_branch=None):
     stub.respond(json=fs.page([fs.dataset_file(path) for path in paths]))
     stub.respond(json=fs.transaction())  # Transaction.create
     for path in paths:
-        stub.respond(content=b"col\n1\n")  # File.content
+        stub.respond(content=b"PAR1")  # File.content
         stub.respond(json=fs.dataset_file(path))  # File.upload
     stub.respond(json=fs.transaction(status="COMMITTED"))
 
@@ -91,8 +91,8 @@ FILES_COPY_CALLS = [
     ("GET", f"{API}/{NEW_DATASET_RID}/branches"),
     ("GET", f"{API}/{fs.DATASET_RID}/files"),
     ("POST", f"{API}/{NEW_DATASET_RID}/transactions"),
-    ("GET", f"{API}/{fs.DATASET_RID}/files/data/part-0.csv/content"),
-    ("POST", f"{API}/{NEW_DATASET_RID}/files/data/part-0.csv/upload"),
+    ("GET", f"{API}/{fs.DATASET_RID}/files/data/part-0.parquet/content"),
+    ("POST", f"{API}/{NEW_DATASET_RID}/files/data/part-0.parquet/upload"),
     ("POST", f"{API}/{NEW_DATASET_RID}/transactions/{fs.TRANSACTION_RID}/commit"),
 ]
 SCHEMA_COPY_CALLS = [
@@ -173,18 +173,17 @@ def test_copy_dataset_copies_files_then_the_schema(stub_foundry_http, capsys):
     assert dict(content.url.params) == {"branchName": "dev"}
     # transaction or branch, never both (InvalidParameterCombination)
     assert dict(upload.url.params) == {"transactionRid": fs.TRANSACTION_RID}
-    assert upload.content == b"col\n1\n"
+    assert upload.content == b"PAR1"
     assert dict(get_schema.url.params) == {"branchName": "dev"}
     assert json.loads(put_schema.content) == {
         "branchName": "dev",
         "endTransactionRid": fs.TRANSACTION_RID,
         "schema": SCHEMA["schema"],
-        "dataframeReader": "CSV",  # every copied file is a .csv file
-    }
+    }  # Parquet files: the API's default reader, so none is sent
     err = capsys.readouterr().err
     assert "Created branch 'dev' on the copy (its default branch is 'master')" in err
     assert f"Committed transaction {fs.TRANSACTION_RID}" in err
-    assert "Copied dataset schema (CSV reader)" in err
+    assert "Copied dataset schema (PARQUET reader)" in err
 
 
 def test_copy_dataset_of_the_default_branch_creates_no_branch(stub_foundry_http):
@@ -275,6 +274,22 @@ def test_copy_dataset_without_a_source_schema(stub_foundry_http, capsys):
     assert "Source dataset has no schema to copy" in capsys.readouterr().err
 
 
+def test_copy_of_csv_files_sets_no_schema(stub_foundry_http, capsys):
+    """A putSchema schema with the CSV reader makes Foundry read the header
+    row as data, so the copy gets no schema and a hint instead (#242)."""
+    queue_files_copy(
+        stub_foundry_http, paths=("a.csv", "dir/b.CSV"), create_branch="dev"
+    )
+
+    result = CopyService(branch="dev").copy_resource(fs.DATASET_RID, TARGET)
+
+    assert [item.rid for item in result.items] == [NEW_DATASET_RID]
+    paths = [path for _, path in calls(stub_foundry_http)]
+    assert not any(path.endswith(("/getSchema", "/putSchema")) for path in paths)
+    err = " ".join(capsys.readouterr().err.split())
+    assert f"pltr dataset schema apply {NEW_DATASET_RID} --branch dev" in err
+
+
 def test_copy_dataset_with_no_schema_option(stub_foundry_http):
     queue_files_copy(stub_foundry_http)
 
@@ -303,9 +318,9 @@ def test_failed_file_copy_is_rolled_back_trashed_and_raised(stub_foundry_http, c
     stub_foundry_http.respond(json=SOURCE_DATASET)
     stub_foundry_http.respond(json=NEW_DATASET)
     stub_foundry_http.respond(json=COPY_BRANCHES)
-    stub_foundry_http.respond(json=fs.page([fs.dataset_file("data/part-0.csv")]))
+    stub_foundry_http.respond(json=fs.page([fs.dataset_file("data/part-0.parquet")]))
     stub_foundry_http.respond(json=fs.transaction())
-    stub_foundry_http.respond(content=b"col\n1\n")
+    stub_foundry_http.respond(content=b"PAR1")
     stub_foundry_http.respond(403, json=UPLOAD_DENIED)
     stub_foundry_http.respond(json=fs.transaction(status="ABORTED"))  # abort
     stub_foundry_http.respond(204)  # Resource.delete
@@ -345,7 +360,7 @@ def test_ctrl_c_aborts_the_transaction_and_trashes_the_copy(
     stub_foundry_http.respond(json=SOURCE_DATASET)
     stub_foundry_http.respond(json=NEW_DATASET)
     stub_foundry_http.respond(json=COPY_BRANCHES)
-    stub_foundry_http.respond(json=fs.page([fs.dataset_file("data/part-0.csv")]))
+    stub_foundry_http.respond(json=fs.page([fs.dataset_file("data/part-0.parquet")]))
     stub_foundry_http.respond(json=fs.transaction())  # Transaction.create
     # File.content: Ctrl-C
     stub_foundry_http.respond(json=fs.transaction(status="ABORTED"))  # abort
@@ -654,7 +669,7 @@ def test_copy_folder_with_a_dataset(stub_foundry_http):
         )
     )
     stub_foundry_http.respond(json=COPY_BRANCHES)
-    stub_foundry_http.respond(json=fs.page([fs.dataset_file("data/part-0.csv")]))
+    stub_foundry_http.respond(json=fs.page([fs.dataset_file("data/part-0.parquet")]))
     stub_foundry_http.respond(json=fs.transaction())
     stub_foundry_http.respond(content=b"col\n1\n")
     stub_foundry_http.respond(json=fs.dataset_file("data/part-0.csv"))
