@@ -12,7 +12,7 @@ failures follow the shared error contract (a structured error and the
 documented exit code; see ``pltr.contract``).
 """
 
-from typing import Any, Optional
+from typing import Any, Optional, Tuple
 
 from ..auth.manager import AuthContext, AuthSource
 from ..contract import (
@@ -57,6 +57,24 @@ def _columns(source: AuthSource) -> Columns:
     }
 
 
+def check_credentials(profile: Optional[str]) -> Tuple[AuthContext, Any]:
+    """Resolve the credentials and fetch the current user with them.
+
+    Raises the auth error that says what's missing, or
+    :class:`VerificationFailed` (with the SDK error as its cause) when
+    Foundry refuses them. ``pltr verify`` and ``pltr init`` both use it.
+    """
+    service = VerifyService(profile=profile)
+    context = service.get_auth_context()
+    info(f"Verifying {context.source.describe()} against {context.base_url}")
+    with spinner("Fetching the current user..."):
+        try:
+            user = service.get_current_user()
+        except Exception as error:
+            raise VerificationFailed(_failure_context(error, context)) from error
+    return context, user
+
+
 # Registered as the `pltr verify` command in pltr/cli.py.
 @pltr_command(sdk="admin.User.get_current")
 def verify(
@@ -72,15 +90,7 @@ def verify(
     FOUNDRY_TOKEN (or FOUNDRY_CLIENT_ID and FOUNDRY_CLIENT_SECRET) environment
     variables. Reports which one it used.
     """
-    service = VerifyService(profile=profile)
-    context = service.get_auth_context()
-    info(f"Verifying {context.source.describe()} against {context.base_url}")
-    with spinner("Fetching the current user..."):
-        try:
-            user = service.get_current_user()
-        except Exception as error:
-            raise VerificationFailed(_failure_context(error, context)) from error
-
+    context, user = check_credentials(profile)
     result = {"authSource": context.source.to_dict(), "user": user}
     emit(
         result,

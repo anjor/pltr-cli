@@ -73,6 +73,10 @@ pltr verify --format json
 
 Never print, log or echo tokens or client secrets.
 
+When the project's `CLAUDE.md` or `AGENTS.md` has a "Palantir Foundry
+(pltr)" section, `pltr init` wrote it: use its host, profile, ontology and
+key resources. `pltr init --ontology <ontology> --path <path>` rewrites it.
+
 ## 3. Run with JSON and read the result
 
 Pass `--format json`, or set `PLTR_FORMAT=json` once for the session.
