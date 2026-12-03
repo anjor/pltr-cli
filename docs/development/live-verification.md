@@ -491,7 +491,7 @@ The SDK-call guardrail (a2) made no live assumptions: it only reads
   exits 2). A response that doesn't match the SDK's model can't be provoked on
   demand: after an SDK or pydantic upgrade, look out for `invalid_response`
   errors (exit 7) where a usage error is expected, and the reverse.
-- **`pltr cp --branch X` for a branch other than the new dataset's default
+- **`pltr cp ... --branch X` for a branch other than the new dataset's default
   branch.** `Dataset.create` makes only the default branch, so pltr creates `X`
   on the copy (with no transaction) before the SNAPSHOT transaction. Assumes such
   a branch accepts the transaction and then `putSchema`. Manual:
@@ -576,7 +576,7 @@ the account can't read (noted, not fatal, in tests).
 Verified live on 2026-11-08 (read-only): `pltr assert dataset <path>
 --min-rows 5 --updated-within ...` (a row-limited `read_table`, then
 `Branch.transactions` for the latest commit), `--schema` against a saved
-`pltr dataset schema get --format json`, and `pltr assert objects ...
+`pltr dataset schema get <dataset-rid> --format json`, and `pltr assert objects ...
 --min-count 1`. Not verified live (they start real work):
 
 - **`--wait` on a build**: `Build.get` until the status leaves `RUNNING`, then

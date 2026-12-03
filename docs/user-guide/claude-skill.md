@@ -46,6 +46,15 @@ agents that read `SKILL.md` skills can use the skill too.
    See the README's "Authentication" section for the precedence rules and
    OAuth2 client credentials.
 
+4. **The project.** In each repository where the agent works with Foundry,
+   run `pltr init`. It checks the credentials and writes a short pltr
+   section into `CLAUDE.md` (or `AGENTS.md`): the host, the profile name,
+   and the ontology and key resources you name. Run it again to change them.
+
+   ```bash
+   pltr init --ontology my-ontology --path "/My Space/My Project/orders"
+   ```
+
 ## How the agent uses it
 
 The skill is built around the **command manifest**, a machine-readable

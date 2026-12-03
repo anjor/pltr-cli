@@ -68,10 +68,10 @@ free" themselves, so the disruption text alone can set `step_free_lost`.
 | 2. Land | agent | `pltr dataset create`, `pltr dataset files upload`, `pltr dataset schema apply`, `pltr context dataset` | three raw datasets in `/<space>/pltr demos/station-outages/raw` |
 | 3. Pipeline | agent | writes a Python transform, `git push`, `pltr resource wait`, `pltr orchestration builds create --dataset ... --wait`, `pltr assert dataset ...` | `station_outages`: one row per lift or escalator outage |
 | 4. Ontology | **person**, from the agent's spec | Ontology Manager, then Developer Console | `StationOutage` object type and `assign-engineer` action |
-| 5. Check | agent | `pltr context ontology --types StationOutage`, `pltr assert objects ...` | the objects exist |
+| 5. Check | agent | `pltr context ontology <ontology> --types StationOutage`, `pltr assert objects ...` | the objects exist |
 | 6. App | agent, then person | `pltr osdk generate`, the React recipe, `npm run typecheck`, `pltr ontology action-validate`, `npm run dev` | the person signs in and assigns an engineer |
 | 7. Verify | agent | `pltr ontology object-get` | the edit landed |
-| 8. Ship | agent | `npm run build`, `pltr site deploy --auto-version package-json --yes` | the hosted URL answers 200 |
+| 8. Ship | agent | `npm run build`, `pltr site deploy dist --auto-version package-json --yes` | the hosted URL answers 200 |
 
 **The transform (left to the agent; this is the expected shape):**
 - keep escalator and lift disruptions, sorting the free text into

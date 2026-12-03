@@ -48,6 +48,12 @@ and pull requests. Numbers in parentheses are pull requests or issues.
   after `uv run` or `uvx`. The new local command `pltr hook pre-tool-use`
   decides from the installed pltr's manifest; the plugin has no list of its
   own.
+- **`pltr init`** (#199) sets up a project repository for coding agents. It
+  checks the credentials the way `pltr verify` does and says what's missing,
+  then writes a pltr section into `CLAUDE.md` (or `AGENTS.md` when only that
+  exists): the host, the profile name (never a token), `--ontology`, each
+  `--path`, and where the agent skill is. Running it again replaces the
+  section between its `<!-- pltr:begin -->` and `<!-- pltr:end -->` markers.
 
 ### Changed
 

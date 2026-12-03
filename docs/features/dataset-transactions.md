@@ -16,7 +16,7 @@ Datasets and transactions are addressed by RID: datasets look like
 - **Atomic changes**: the files of a transaction become visible together, at commit
 - **Rollback**: abort a transaction to discard everything in it
 - **Transaction types**: APPEND, UPDATE, SNAPSHOT and DELETE
-- **Managed uploads**: `pltr dataset files upload <directory>` uploads every file in one
+- **Managed uploads**: `pltr dataset files upload <directory> <dataset-rid>` uploads every file in one
   transaction and aborts it if any upload fails
 - **Scriptable**: `--format json` prints only the API's JSON on stdout, and failures
   exit with documented codes (see [Error Handling](#error-handling))
@@ -224,7 +224,7 @@ pltr dataset transactions commit "$DATASET" "$TRANSACTION"
 
 ## Best Practices
 
-1. **Prefer managed uploads.** `pltr dataset files upload <directory>` gives you one
+1. **Prefer managed uploads.** `pltr dataset files upload <directory> <dataset-rid>` gives you one
    atomic change without bookkeeping.
 2. **Use one transaction for multi-step changes**, so they become visible together
    and can be rolled back together.

@@ -73,6 +73,10 @@ pltr verify --format json
 
 Never print, log or echo tokens or client secrets.
 
+When the project's `CLAUDE.md` or `AGENTS.md` has a "Palantir Foundry
+(pltr)" section, `pltr init` wrote it: use its host, profile, ontology and
+key resources. `pltr init --ontology <ontology> --path <path>` rewrites it.
+
 ## 3. Run with JSON and read the result
 
 Pass `--format json`, or set `PLTR_FORMAT=json` once for the session.
@@ -243,7 +247,7 @@ after exit 9 the error's `suggestedCommand` waits again without starting the
 work twice. Never re-run the trigger command to "retry" a wait.
 
 `--schema expected.json` compares a dataset's columns with the output of
-`pltr dataset schema get --format json`. To check an ontology action without
+`pltr dataset schema get <dataset-rid> --format json`. To check an ontology action without
 applying it, use `pltr ontology action-validate`.
 
 **After a git push to a code repository**, Foundry's checks run first (a few

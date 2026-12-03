@@ -72,7 +72,7 @@ Everything else is an option named after the SDK parameter (`page_size` becomes
 
 Optional parameters you leave out are not sent, so the API's defaults apply.
 An SDK parameter whose name collides with one of pltr's shared options gets an
-`--api-` prefix: `pltr api datasets dataset read-table --api-format CSV` passes
+`--api-` prefix: `pltr api datasets dataset read-table <dataset-rid> --api-format CSV` passes
 the API's `format` parameter (`--format` stays pltr's output format). The paging
 parameters `page_size` and `page_token` of paged endpoints are the shared
 `--page-size` and `--page-token` options. A method that takes `page_size` but

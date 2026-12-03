@@ -45,6 +45,12 @@ def test_follows_composed_services(reports):
     } <= set(report.reached)
 
 
+def test_follows_helpers_imported_from_another_command_module(reports):
+    """`pltr init` checks credentials with `check_credentials` from verify.py."""
+    assert reports["pltr init"].reached == ["admin.User.get_current"]
+    assert reports["pltr init"].ok
+
+
 def test_streamed_calls_count_as_the_method(reports):
     """`File.with_streaming_response.content` is the `File.content` endpoint."""
     report = reports["pltr dataset files get"]
@@ -111,4 +117,38 @@ def test_walks_helpers_self_calls_and_composed_services(tmp_path):
         ("services/thing.py", "ThingService", "_fetch"),  # self.method()
         ("services/thing.py", "ThingService", "via_other"),
         ("services/thing.py", "OtherService", "run"),  # self.other = OtherService()
+    }
+
+
+SHARED = """
+from ..services.thing import ThingService
+
+
+def shared():
+    ThingService().get()
+"""
+
+
+@pytest.mark.parametrize(
+    "import_line",
+    ["from .shared import shared", "from ..commands.shared import shared"],
+)
+def test_walks_helpers_imported_from_a_sibling_command_module(tmp_path, import_line):
+    script = load_script("pltr_check_command_metadata", "check_command_metadata.py")
+    (tmp_path / "services").mkdir()
+    (tmp_path / "commands").mkdir()
+    (tmp_path / "services" / "thing.py").write_text(SERVICES)
+    (tmp_path / "commands" / "shared.py").write_text(SHARED)
+    (tmp_path / "commands" / "user.py").write_text(
+        f"{import_line}\n\n\ndef command():\n    shared()\n"
+    )
+    source = script.Source(tmp_path)
+
+    reached = script.reached_functions(source, ("commands/user.py", None, "command"))
+
+    assert reached == {
+        ("commands/user.py", None, "command"),
+        ("commands/shared.py", None, "shared"),
+        ("services/thing.py", "ThingService", "get"),
+        ("services/thing.py", "ThingService", "_fetch"),
     }
