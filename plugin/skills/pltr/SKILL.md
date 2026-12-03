@@ -241,7 +241,7 @@ after exit 9 the error's `suggestedCommand` waits again without starting the
 work twice. Never re-run the trigger command to "retry" a wait.
 
 `--schema expected.json` compares a dataset's columns with the output of
-`pltr dataset schema get --format json`. To check an ontology action without
+`pltr dataset schema get <dataset-rid> --format json`. To check an ontology action without
 applying it, use `pltr ontology action-validate`.
 
 **After a git push to a code repository**, Foundry's checks run first (a few

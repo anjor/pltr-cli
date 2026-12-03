@@ -23,7 +23,7 @@ Check that a build succeeded (a running build fails the check).
 
 - `DATASET_RID` (RID or path): Dataset RID to check.
 - `--min-rows` INTEGER: At least this many rows.
-- `--schema` TEXT: File with the expected schema: the output of `pltr dataset schema get --format json`, or {"fieldSchemaList": [...]}.
+- `--schema` TEXT: File with the expected schema: the output of `pltr dataset schema get <dataset-rid> --format json`, or {"fieldSchemaList": [...]}.
 - `--updated-within` TEXT: The latest committed transaction is this recent: 90s, 30m, 1h, 2d.
 - `--branch` TEXT: Branch to check (default: the dataset's default branch; --updated-within uses master).
 - beta · SDK: `datasets.Dataset.read_table`, `datasets.Dataset.get_schema`, `datasets.Dataset.Branch.transactions`
