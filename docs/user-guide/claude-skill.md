@@ -6,7 +6,9 @@ an agent to work with Palantir Foundry through pltr: how to authenticate
 without a terminal, how to find the right command among more than 600, how to
 read pltr's JSON output and exit codes, which rules to follow before changing
 anything, and which steps to hand off because the Platform API can't do them.
-Other agents that read `SKILL.md` skills can use the skill too.
+The plugin also has a hook that asks you before a destructive pltr command
+runs with `--yes` (see [The hook](#the-hook-asking-before---yes)). Other
+agents that read `SKILL.md` skills can use the skill too.
 
 ## Install
 
@@ -43,6 +45,15 @@ Other agents that read `SKILL.md` skills can use the skill too.
 
    See the README's "Authentication" section for the precedence rules and
    OAuth2 client credentials.
+
+4. **The project.** In each repository where the agent works with Foundry,
+   run `pltr init`. It checks the credentials and writes a short pltr
+   section into `CLAUDE.md` (or `AGENTS.md`): the host, the profile name,
+   and the ontology and key resources you name. Run it again to change them.
+
+   ```bash
+   pltr init --ontology my-ontology --path "/My Space/My Project/orders"
+   ```
 
 ## How the agent uses it
 
@@ -103,6 +114,27 @@ plugin/
   arguments, options, labels (beta, destructive, paged) and SDK method. The
   agent loads a file only when it needs to browse a whole area; `index.md`
   says which file covers what.
+
+## The hook: asking before `--yes`
+
+`--yes` lets an agent skip a destructive command's confirmation. The plugin's
+`PreToolUse` hook makes Claude Code ask you first instead. Before each Bash
+command, `plugin/hooks/guard-pltr.sh` checks whether the command mentions
+`pltr` and `--yes` (or `-y`, or the deprecated `--confirm` and `--force`).
+If it does, it passes the hook's input to `pltr hook pre-tool-use`, which
+finds each pltr command in the line (also after `&&`, `;`, `|`, `uv run` or
+`uvx`, and through your aliases) and looks it up in the installed pltr's
+command tree. When one is destructive in the manifest and skips its
+confirmation, Claude Code shows you the command and asks.
+
+The plugin has no list of destructive commands: the installed pltr's
+manifest decides (`pltr commands show <command>` shows `destructive`). The
+hook never blocks a command by mistake. It exits 0 on input it can't read,
+and when `pltr` isn't on `PATH` it does nothing. To check it by hand:
+
+```bash
+echo '{"tool_input": {"command": "pltr space delete ri.compass.main.folder.x --yes"}}' | pltr hook pre-tool-use
+```
 
 ## Keeping the skill current (maintainers)
 

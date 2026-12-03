@@ -11,7 +11,8 @@ call, and compares them with the metadata:
 * command function -> service methods: ``FooService(...).method(...)``, a
   local bound to ``FooService(...)`` (also inside lambdas and nested
   functions), bound methods passed around (``service.list_children``), and
-  module-level helpers of the command module;
+  module-level helpers of the command module or of a sibling command module
+  it imports them from (``from .verify import check_credentials``);
 * service method -> service methods: ``self.method(...)`` (including base
   classes), and services held in attributes (``self.datasets.method``);
 * service method -> SDK methods: the guardrail's resolver
@@ -102,17 +103,20 @@ class Source:
                     self.classes[node.name].append((file, node))
 
     def imported_classes(self, file: str) -> Dict[str, str]:
-        """{class name: services file} for `from ..services.x import Name`."""
+        """{name: file} for names imported from a commands or services module
+        (`from ..services.x import Name`, `from .x import name`), and for the
+        classes defined in this one."""
         names: Dict[str, str] = {}
         package = file.split("/")[0]
         for node in ast.walk(self.modules[file]):
             if isinstance(node, ast.ImportFrom) and node.module:
                 parts = node.module.split(".")
                 target = None
-                if "services" in parts and parts[-1] != "services":
-                    target = f"services/{parts[parts.index('services') + 1]}.py"
-                elif node.level == 1 and package == "services":
-                    target = f"services/{parts[0]}.py"  # from .dataset import ...
+                for other in ("services", "commands"):
+                    if other in parts and parts[-1] != other:
+                        target = f"{other}/{parts[parts.index(other) + 1]}.py"
+                if target is None and node.level == 1:
+                    target = f"{package}/{parts[0]}.py"  # from .dataset import ...
                 if target is not None:
                     for alias in node.names:
                         names[alias.asname or alias.name] = target
@@ -262,11 +266,16 @@ def _callees(
 ) -> List[Tuple[Function, Bindings]]:
     file, cls, _ = function
     imports = source.imported_classes(file)
-    module_functions = {
-        item.name: item
+    module_functions: Dict[str, Function] = {
+        name: (target, None, name)
+        for name, target in imports.items()
+        if target.startswith("commands/")
+    }
+    module_functions.update(
+        (item.name, (file, None, item.name))
         for item in source.modules[file].body
         if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef))
-    }
+    )
     attributes = source.attribute_services(file, cls) if cls else {}
     for item in ast.walk(node):  # locals bound to a service instance
         if isinstance(item, (ast.Assign, ast.AnnAssign)) and item.value is not None:
@@ -305,10 +314,12 @@ def _callees(
                 if method is not None:
                     found.append((method, ()))
         elif isinstance(item, ast.Call) and isinstance(item.func, ast.Name):
-            helper = module_functions.get(item.func.id)
-            if helper is not None and cls is None:
-                bindings = _helper_bindings(helper, item, bound, imports, file)
-                found.append(((file, None, item.func.id), bindings))
+            callee = module_functions.get(item.func.id)
+            if callee is not None and cls is None:
+                helper = source.function_node(callee)
+                if helper is not None:
+                    bindings = _helper_bindings(helper, item, bound, imports, file)
+                    found.append((callee, bindings))
     return found
 
 

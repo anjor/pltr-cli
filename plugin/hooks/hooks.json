@@ -1,0 +1,16 @@
+{
+  "description": "Ask before a destructive pltr command runs with --yes.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/guard-pltr.sh"
+          }
+        ]
+      }
+    ]
+  }
+}

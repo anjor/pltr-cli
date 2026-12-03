@@ -315,8 +315,10 @@ claude plugin marketplace add anjor/pltr-cli
 claude plugin install pltr@pltr-cli
 ```
 
-Then authenticate (see [Authentication](#-authentication)) and check with
-`pltr verify`. Other agents can read the same skill from
+Then authenticate (see [Authentication](#-authentication)), and run
+`pltr init` in your project's repository: it checks the credentials and
+writes the host, the profile and any `--ontology` and `--path` you give into
+its `CLAUDE.md` or `AGENTS.md`. Other agents can read the same skill from
 [`plugin/skills/pltr/SKILL.md`](plugin/skills/pltr/SKILL.md).
 
 An agent works in four steps:
