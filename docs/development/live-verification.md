@@ -113,7 +113,7 @@ Besides the check's own expectations it checks the output contract
 | `api` | 17 | one generated command per namespace: five need nothing, the others reuse the inputs above (checkpoints and language-models have none: see the checklist) |
 | `functions`, `media-sets`, `aip-agents`, `widgets`, `third-party-apps`, `connectivity`, `data-health`, `models`, `streams`, `language-models` | 1 to 4 each | their inputs in `smoke.example.toml` |
 | `admin`, `audit` | 8 | `--include-admin` |
-| `write` | 39 | `--allow-writes --scratch-folder RID` |
+| `write` | 38 | `--allow-writes --scratch-folder RID` |
 | `admin` (no-op replaces) | 9 | `--include-admin --allow-writes` and `admin.replace_*` |
 
 Run `uv run python scripts/smoke.py --list` for every check with its exact
@@ -266,9 +266,12 @@ The SDK-call guardrail (a2) made no live assumptions: it only reads
 - **`files upload FILE --transaction-type` without `--branch`** now opens a
   transaction on the default branch, uploads into it and commits; `SNAPSHOT`
   asks for confirmation. Smoke: `write.files-upload-append`.
-- **`schema set --dataframe-reader CSV` makes Foundry read uploaded CSV
-  files.** Smoke: `write.schema-set`, `write.read-table` (it needs the columns
-  `id`, `name`, `value`, and notes header rows read as data).
+- **A schema from `schema apply` makes Foundry read uploaded CSV files with
+  a header row.** Smoke: `write.schema-apply`, `write.schema-get` and
+  `write.read-table` (it needs the columns `id`, `name`, `value`, and notes
+  header rows read as data). With `schema set --dataframe-reader CSV`,
+  Foundry reads the header row as data (#242), which is why `schema set` has
+  no `--from-csv` and `pltr cp` sets no schema on a copy of CSV files.
 - **`pltr cp` cleanup trashes a partly copied dataset with
   `Resource.delete`.** Partly: `write.trash-dataset` shows that
   `Resource.delete` trashes datasets. Manual: make a copy fail midway (e.g.
@@ -469,7 +472,9 @@ The SDK-call guardrail (a2) made no live assumptions: it only reads
 - **`pltr cp`'s dataset sequence**: create, list the files, start a SNAPSHOT
   transaction, download, upload into it, commit, read the source's schema on
   `--branch`, and put it with the branch and the committed transaction.
-  Partly: `write.cp` copies the scratch dataset after `write.schema-set`.
+  When every file is a `.csv` file, the copy gets no schema, only a warning
+  to run `schema apply` on it. Partly: `write.cp` copies the scratch dataset
+  (CSV files, so no schema).
   Manual: `pltr cp <dataset-rid> <folder-rid>`, then
   `pltr dataset schema get <copy-rid>` and `pltr dataset preview <copy-rid>`.
 - **`getSchema` answers `SchemaNotFound` (not `DatasetViewNotFound`) for a
@@ -664,8 +669,8 @@ script's fault. It assumes that:
 - `resource get`, `folder get` and `project get` return a trashed resource
   with its `trashStatus` (`DIRECTLY_TRASHED`) rather than 404:
   `write.dataset-trashed`;
-- CSV files with a schema from `schema set --from-csv --dataframe-reader CSV`
-  read back as rows with the CSV's columns: `write.read-table`;
+- CSV files with a schema from `schema apply` read back as rows with the
+  CSV's columns: `write.read-table`;
 - `pltr cp` of the scratch dataset prints the copy as `data[0]`: `write.cp`;
 - a streaming dataset can be created in the scratch folder (streaming may not
   be enabled on every stack): `write.stream-create`;

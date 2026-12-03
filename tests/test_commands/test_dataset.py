@@ -439,47 +439,27 @@ def test_schema_set_accepts_schema_get_output(stub, tmp_path):
     )
 
 
-def test_schema_set_from_csv(stub, tmp_path):
-    path = tmp_path / "data.csv"
-    path.write_text("id,region\n1,EMEA\n2,APAC\n")
-    stub.respond(json=dj.schema_response())
-
-    result = invoke("dataset", "schema", "set", DATASET, "--from-csv", str(path), "-y")
-
-    assert result.exit_code == 0, result.output
-    assert "Inferred 2 fields" in result.stderr
-    assert json.loads(stub.requests[0].content)["schema"] == {
-        "fieldSchemaList": [
-            {"name": "id", "type": "INTEGER", "nullable": False},
-            {"name": "region", "type": "STRING", "nullable": False},
-        ]
-    }
-
-
-def test_schema_set_prompt_lists_the_inferred_fields(stub, interactive, tmp_path):
-    """The prompt showed only the number of fields (#181 review)."""
-    path = tmp_path / "excel.csv"
-    path.write_bytes("﻿id,big,note\n1,3000000000,a\n2,4000000000,\n".encode())
-    stub.respond(json=dj.schema_response())
-
+@pytest.mark.parametrize("path", ["data.csv", "missing.csv"])
+def test_schema_set_from_csv_was_removed(stub, path):
+    """A schema set through the API makes Foundry read a CSV header row as
+    data, so --from-csv could never give a readable table (#242)."""
     result = invoke(
-        "dataset", "schema", "set", DATASET, "--from-csv", str(path), input="y\n"
+        "dataset", "schema", "set", DATASET, "--from-csv", path, "-y", "-f", "json"
     )
 
-    assert result.exit_code == 0, result.output
-    assert (
-        f"Schema inferred from {path} (3 fields):\n"
-        "  id: INTEGER\n"
-        "  big: LONG\n"
-        "  note: STRING (nullable)\n"
-        f"Replace the schema of dataset {DATASET} with it? [y/N]:"
-    ) in result.stderr
-    assert "id: INTEGER" not in result.stdout  # the prompt is on stderr
-    assert json.loads(stub.requests[0].content)["schema"]["fieldSchemaList"] == [
-        {"name": "id", "type": "INTEGER", "nullable": False},
-        {"name": "big", "type": "LONG", "nullable": False},
-        {"name": "note", "type": "STRING", "nullable": True},
-    ]
+    assert result.exit_code == 2
+    error = json_lines(result.stderr)[-1]
+    assert error["type"] == "usage_error"
+    assert "pltr dataset schema apply" in error["message"]
+    assert stub.requests == []
+
+
+def test_schema_set_help_hides_from_csv():
+    result = invoke("dataset", "schema", "set", "--help")
+
+    assert result.exit_code == 0
+    assert "--from-csv" not in result.stdout
+    assert "schema apply" in " ".join(result.stdout.split())
 
 
 def test_schema_set_without_yes_shows_the_fields_in_the_error(stub):

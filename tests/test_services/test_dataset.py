@@ -21,7 +21,7 @@ from foundry_sdk.v2.datasets.models import (
 )
 
 from pltr.contract import PltrError
-from pltr.services.dataset import DatasetService, _infer_csv_type, arrow_table
+from pltr.services.dataset import DatasetService, arrow_table
 from tests import foundry_json as fj
 from tests import foundry_json_dataset as dj
 
@@ -189,70 +189,6 @@ def test_put_schema_accepts_a_model_and_omits_unset_options(stub_foundry_http):
     assert json.loads(only_request(stub_foundry_http).content) == {
         "schema": {"fieldSchemaList": [dj.field("id", "LONG")]}
     }
-
-
-def test_infer_schema_from_csv(tmp_path):
-    path = tmp_path / "data.csv"
-    path.write_text(
-        "id,unit price,is-active,day,seen at,name,empty\n"
-        "1,2.5,true,2024-01-02,2024-01-02 03:04:05,a,\n"
-        "2,,false,2024-01-03,2024-01-03 03:04:05,b,\n"
-        "3,4\n",  # short row: missing values count as empty
-        encoding="utf-8",
-    )
-
-    schema = DatasetService.__new__(DatasetService).infer_schema_from_csv(path)
-
-    assert [(f.name, f.type, f.nullable) for f in schema.field_schema_list] == [
-        ("id", "INTEGER", False),
-        ("unit_price", "DOUBLE", True),
-        ("is_active", "BOOLEAN", True),
-        ("day", "DATE", True),
-        ("seen_at", "TIMESTAMP", True),
-        ("name", "STRING", True),
-        ("empty", "STRING", True),
-    ]
-
-
-def test_infer_schema_from_a_csv_excel_wrote(tmp_path):
-    """Excel's byte order mark ended up in the first field's name, integers
-    over 32 bits were INTEGER and 1/0 BOOLEAN (#181 review)."""
-    path = tmp_path / "excel.csv"
-    path.write_bytes("﻿id,big,flag\n1,3000000000,1\n2,4000000000,0\n".encode())
-
-    schema = DatasetService.__new__(DatasetService).infer_schema_from_csv(path)
-
-    assert [(f.name, f.type) for f in schema.field_schema_list] == [
-        ("id", "INTEGER"),
-        ("big", "LONG"),
-        ("flag", "INTEGER"),
-    ]
-
-
-@pytest.mark.parametrize(
-    ("values", "expected"),
-    [
-        (["true", "False", "TRUE"], "BOOLEAN"),
-        (["1", "0"], "INTEGER"),  # not BOOLEAN
-        (["yes", "no"], "STRING"),  # not BOOLEAN
-        (["2147483647", "-2147483648"], "INTEGER"),
-        (["1", "2147483648"], "LONG"),
-        (["-2147483649"], "LONG"),
-        (["9223372036854775807", "-9223372036854775808"], "LONG"),
-        (["1", "9223372036854775808"], "STRING"),  # too large for LONG
-        (["1", "2.5"], "DOUBLE"),
-    ],
-)
-def test_infer_csv_column_types(values, expected):
-    assert _infer_csv_type(values) == (expected, False)
-
-
-def test_infer_schema_from_csv_without_header(tmp_path):
-    path = tmp_path / "empty.csv"
-    path.write_text("", encoding="utf-8")
-
-    with pytest.raises(ValueError, match="no header row"):
-        DatasetService.__new__(DatasetService).infer_schema_from_csv(path)
 
 
 def test_apply_schema_infers_then_applies_over_direct_http(stub_foundry_http):

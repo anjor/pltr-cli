@@ -12,6 +12,25 @@ and pull requests. Numbers in parentheses are pull requests or issues.
 
 ## [Unreleased]
 
+### Breaking changes
+
+- **CSV datasets with a header row get their schema from `schema apply`
+  only** (#242). The Platform API's schema can't say that a CSV file has a
+  header row, so with a schema set through `Dataset.put_schema` and the
+  `CSV` reader, Foundry reads the header as data and the table can't be
+  read (`ReadTableError`). Two paths relied on that call:
+  - `pltr dataset schema set --from-csv` is removed. For one release it is
+    a hidden option that exits 2 with a hint to upload the file and run
+    `pltr dataset schema apply`. The local CSV type inference it used is
+    gone too.
+  - `pltr cp` of a dataset whose files are all `.csv` no longer sets a
+    schema on the copy. A warning (a `{"type": "warning"}` line in JSON
+    mode) says to run `pltr dataset schema apply <copy-rid>`. **Scripts
+    that read the copy's schema right after `cp` now get no schema.**
+
+  The `--dataframe-reader` help of `schema set` now says that `CSV` only
+  fits CSV files with no header row.
+
 ### Added
 
 - **The `pltr` Claude Code plugin** (#199). This repository is now a plugin
