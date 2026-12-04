@@ -102,13 +102,14 @@ expected shape):**
 
 ## Constraints
 
-- **Released features only.** Use pltr 0.20.0 from PyPI, which includes
-  #231 and #232. Note any gap the rehearsal finds and record with what's
-  released. Fix and release before recording only if a gap blocks the demo.
+- **Released features only.** Use pltr 0.21.0 from PyPI, the first release
+  with the Claude Code plugin (#199), and the plugin of the same version.
+  Note any gap the run finds, and run with what's released. Fix and release
+  before the run only if a gap blocks the demo.
 - **Public data only.** Hide the hostname, the space name, the RIDs, the
-  OAuth client ID and the application subdomain in the video.
-- **Snapshot data.** The outages are as fetched at recording time. Say so on
-  screen. Scheduled refresh is a possible follow-up.
+  OAuth client ID and the application subdomain in the screenshots.
+- **Snapshot data.** The outages are as fetched at the time of the run. Say
+  so in the walkthrough. Scheduled refresh is a possible follow-up.
 - **No TfL branding** beyond the attribution. The app must not look like an
   official TfL product. Check TfL's open data terms for the exact
   attribution text before posting.
@@ -122,48 +123,64 @@ expected shape):**
   connection used from a transform needs the repo set up in the UI. So the
   agent fetches the data itself and uploads it. The trial resources are in
   `/<space>/pltr demos/connectivity-trial`.
-- **One UI step, on camera.** The object type and action. Everything else in
-  the UI is done beforehand (see [SETUP.md](SETUP.md)).
-- **Captions, not voice-over** (see [SCRIPT.md](SCRIPT.md)).
+- **One UI step, during the run.** The object type and action. Everything
+  else in the UI is done beforehand (see [SETUP.md](SETUP.md)).
+- **A written walkthrough with screenshots from one real run** (see
+  [SCREENSHOTS.md](SCREENSHOTS.md)).
+- **`pltr init` writes the demo directory's `CLAUDE.md`.** It's the setup
+  step the README gives after the plugin install. It also names the
+  ontology, and the demo stack has two. The walkthrough shows the file next
+  to the prompt.
 
-## Checked before the rehearsal
+## Checked before the run
 
-On 2026-11-26, act 1 was run by hand with pltr 0.20.0, in
-`/<space>/pltr demos/station-outages-spike`:
+On 2026-12-04, act 1 was run by hand with pltr 0.21.0 and the default
+profile, in `/<space>/pltr demos/act1-check-0.21.0`, which is now in the
+trash. The results match the run with 0.20.0 on 2026-11-26:
 
-- `pltr dataset create`, `pltr dataset files upload` and
-  `pltr context dataset` work with Compass paths, including the 12 MB CSV.
+- `pltr folder create`, `pltr dataset create`, `pltr dataset files upload`
+  and `pltr context dataset` work with Compass paths, including the 12 MB
+  CSV.
 - `pltr dataset schema apply` on the footfall CSV gives `TravelDate` as
-  DATE, `DayOfWeek` and `Station` as STRING, and the counts as INTEGER.
-- `pltr dataset schema apply` on the disruptions JSON fails with exit code 7
-  and a hint to use a format such as CSV. The JSON can stay as raw files
-  for the transform to parse.
+  DATE, not INTEGER as #239 feared, `DayOfWeek` and `Station` as STRING,
+  and `EntryTapCount` and `ExitTapCount` as INTEGER. `pltr dataset preview`
+  and `pltr context dataset` read the rows, with dates such as `2025-01-01`.
+- `pltr dataset schema apply` on the disruptions JSON and on the lifts JSON
+  fails with exit code 7 and a hint to use a format such as CSV. The JSON
+  can stay as raw files for the transform to parse.
 - If the agent turns the disruptions into CSV first, `schema apply` makes
   `fromDate` and `toDate` into `STRUCT<timestamp:TIMESTAMP,offset:INTEGER>`,
   as #222 describes. The transform then has to read the `timestamp` field.
+- The data has moved since 2026-11-26. `check_data.py` found 48
+  disruptions (9 escalator, 10 lift) and footfall up to 28 November 2026.
+  The name join matched 47 of 48: the disruption feed's
+  `Heathrow Terminals 2 & 3` is `Heathrow Terminals 2&3` in the footfall
+  file, so dropping apostrophes and full stops isn't enough.
 
-## Risks to settle in the rehearsal
+## Risks to watch in the run
 
 | Risk | Fallback |
 |---|---|
 | The new object type takes minutes to index, and `pltr assert objects` has no `--wait`. | The agent re-runs the assert. File an issue for `--wait` if it hurts. |
-| The OAuth client can't read the new types until they're added to the Developer Console application. | Add them during the on-camera UI step (it's in the agent's spec). |
+| The OAuth client can't read the new types until they're added to the Developer Console application. | Add them during the UI step (it's in the agent's spec). |
 | The hosted site's domain isn't on the ingress allowlist, so the site answers 403. | It's in SETUP.md. |
-| The station-name join drops the stations with apostrophes or full stops in their names, King's Cross among them. | Compare the output's row count with the escalator and lift disruptions. If rows are missing, tell the agent the count is short, as you would a colleague. |
+| The station-name join drops stations whose names differ in punctuation or spacing, such as King's Cross (`Kings Cross St Pancras`) or Heathrow Terminals 2 & 3 (`Heathrow Terminals 2&3`). | Compare the output's row count with the escalator and lift disruptions. If rows are missing, tell the agent the count is short, as you would a colleague. |
 | The agent converts the JSON to CSV, and the timestamps come out as structs (#222). | Let it cope in the transform. Note it on #222, which proposes a warning after `schema apply`. |
 | The agent struggles to classify the free-text disruptions. | The prompt is fine as is; let it try. If it flails, add "escalator and lift outages" to the prompt. |
-| Applying the action asks for confirmation (0.20.0), and the agent doesn't show the user the command first. | SKILL.md tells it to. If it doesn't, that's a skill fix. |
-| A TfL endpoint is down on the day. | Re-check the three URLs before recording. |
+| Applying the action and deploying need `--yes`, and the plugin's hook asks the person before such a command runs. The agent doesn't show the command first. | SKILL.md tells it to. If it doesn't, that's a skill fix. |
+| A TfL endpoint is down on the day. | Re-check the three URLs before the run. |
 
 ## Order of work
 
-1. Write the plan, prompt, setup checklist and script (this folder).
+1. Write the plan, prompt, setup checklist and screenshot list (this
+   folder).
 2. The person does the setup in [SETUP.md](SETUP.md).
-3. An unrecorded rehearsal in a fresh Claude Code session, using
-   [PROMPT.md](PROMPT.md). Note every stumble. File pltr gaps as issues.
-4. Record, following [SCRIPT.md](SCRIPT.md).
-5. Write `README.md` here from the transcript: the prompt, the commands the
-   agent ran, the turns, tokens and time, what didn't work and the limits it
-   hit. Add the agent's app and transform code.
-6. Post to the community forum's Show & Tell. Reply in
+3. One run in a fresh Claude Code session, using [PROMPT.md](PROMPT.md),
+   with the screenshots in [SCREENSHOTS.md](SCREENSHOTS.md). Note every
+   stumble. File pltr gaps as issues.
+4. Write `README.md` here from the transcript and the screenshots: the
+   prompt, the commands the agent ran, the turns, tokens and time, what
+   didn't work and the limits it hit. Add the agent's app and transform
+   code.
+5. Post to the community forum's Show & Tell. Reply in
    [/t/6623](https://community.palantir.com/t/6623) with a link.

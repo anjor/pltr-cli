@@ -1,7 +1,7 @@
 # Setup checklist
 
-Do this before the rehearsal. It covers everything in the Foundry UI except
-the object type and action, which are created on camera. On the demo stack
+Do this before the run. It covers everything in the Foundry UI except the
+object type and action, which are created during the run. On the demo stack
 the Developer Console application and its subdomain take minutes.
 
 ## Foundry
@@ -11,6 +11,10 @@ the Developer Console application and its subdomain take minutes.
       `pltr project list`. Create it with
       `pltr folder create station-outages --parent-folder "/<space>/pltr demos"`
       or in the UI. The code repository goes in it.
+- [ ] **No old trial data next to it.** Move `station-outages-spike` out of
+      the project, or to the trash with `pltr resource delete <rid> --yes`.
+      It holds act 1's dry-run datasets, and the agent could find and reuse
+      them.
 - [ ] **Code repository** in that folder: the Python transforms template,
       named `station-outages-transforms`. Leave the template's example
       transform as it is.
@@ -25,58 +29,58 @@ the Developer Console application and its subdomain take minutes.
   - [ ] Note the application RID, the client ID and the subdomain for
         [PROMPT.md](PROMPT.md).
 - [ ] **Leave the ontology alone.** The object type and action are created
-      during the recording, from the agent's spec.
+      during the run, from the agent's spec.
 
 ## The machine
 
-- [ ] `uv tool install pltr-cli==0.20.0` (or `pipx install
-      pltr-cli==0.20.0`). Then `pltr --version` should print 0.20.0.
-- [ ] `pltr verify` passes with the default profile.
-- [ ] A separate Claude Code configuration for the demo, so the run starts
-      cold. Your usual one loads your global `CLAUDE.md`, rules, plugins and
-      memory, and any older pltr skill you have installed. Install the skill
-      from the 0.20.0 tag into the new one, without changing your checkout:
+- [ ] Install pltr and the Claude Code plugin, as the README's install
+      block does, with pltr pinned and the plugin in a separate Claude Code
+      configuration. The separate configuration makes the run start cold:
+      your usual one loads your global `CLAUDE.md`, rules, plugins and
+      memory, and any older pltr skill you have installed.
 
   ```sh
+  uv tool install pltr-cli==0.21.0
   export CLAUDE_CONFIG_DIR=~/.claude-pltr-demo
-  mkdir -p "$CLAUDE_CONFIG_DIR/skills/pltr"
-  git -C <pltr-cli checkout> archive v0.20.0 claude_skill | tar -x --strip-components=1 -C "$CLAUDE_CONFIG_DIR/skills/pltr"
+  claude plugin marketplace add anjor/pltr-cli
+  claude plugin install pltr@pltr-cli
   ```
+- [ ] `pltr --version` prints 0.21.0, and `claude plugin list` (with
+      `CLAUDE_CONFIG_DIR` set) shows `pltr@pltr-cli` at version 0.21.0. The
+      marketplace follows the repository's `main`, so after a later release
+      the plugin is newer: then install that release of `pltr-cli` too, so
+      the two match.
+- [ ] `pltr verify` passes with the default profile.
 - [ ] Run `claude` with `CLAUDE_CONFIG_DIR` set, and sign in with `/login`.
-      Start the rehearsal and the recording the same way.
+      Start the run the same way.
 - [ ] Node.js 18 or later and npm (`node --version`).
 - [ ] An empty demo directory, such as `~/demos/station-outages`, holding
       only the clone of the code repository at `./transforms`. Check that
       `git push` works from the clone.
-- [ ] No `CLAUDE.md` in the demo directory or its parents. The separate
-      configuration takes care of memory and plugins.
+- [ ] In the demo directory, run `pltr init`. It checks the credentials and
+      writes a `CLAUDE.md` with the host, the profile, the ontology and the
+      folder, which the plugin's skill tells the agent to use:
+
+  ```sh
+  pltr init --ontology <ontology> --path "/<space>/pltr demos/station-outages"
+  ```
+
+  `<ontology>` is the API name, from `pltr ontology list`, of the ontology
+  you'll create the object type in. `pltr init` doesn't check it, so copy
+  it exactly.
+- [ ] No other `CLAUDE.md` or `AGENTS.md` in the demo directory's parents.
+      The separate configuration takes care of memory and plugins.
 - [ ] The three data URLs in [PROMPT.md](PROMPT.md) answer:
       `uv run docs/demos/tfl-station-outages/check_data.py` in the pltr-cli
       checkout prints 200 for each, then the counts that
       [PLAN.md](PLAN.md) quotes.
 
-## Recording setup
+## For the screenshots
 
-- [ ] Screen at 1920x1080, with the terminal on the left two-thirds and the
-      browser on the right third.
 - [ ] Terminal font at 16 pt or larger, and a shell prompt that doesn't show
       the hostname or username.
+- [ ] Unlimited terminal scrollback, so the terminal shots can be taken
+      after the run (see [SCREENSHOTS.md](SCREENSHOTS.md)).
 - [ ] A browser profile signed in to Foundry, with no other tabs and the
       bookmarks bar hidden.
 - [ ] Do Not Disturb on.
-- [ ] Screen recorder (OBS or QuickTime) recording the full screen. Keep
-      the raw file: the video is cut from it.
-- [ ] A notes file open off-screen, to log the time of each act (see
-      [SCRIPT.md](SCRIPT.md)).
-
-## After the rehearsal
-
-- [ ] Delete what the rehearsal made, so the recording starts clean:
-  - the raw and output datasets;
-  - the object type and action;
-  - the transform commits (reset the repository's branch);
-  - the website versions.
-
-  Or use a second folder and application for the recording.
-- [ ] Note every place the agent stumbled, in a new Rehearsal section of
-      [PLAN.md](PLAN.md).
