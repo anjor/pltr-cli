@@ -2,7 +2,8 @@
 
 Paste this into a fresh Claude Code session started in the demo directory
 (see [SETUP.md](SETUP.md)). Fill in the four `<...>` values first. Don't add
-anything else: the prompt is the only input the video shows.
+anything else: the prompt and the `CLAUDE.md` that `pltr init` wrote are the
+agent's only inputs, and the walkthrough shows both.
 
 ```text
 Lifts and escalators on the London Underground break down all the time. A
@@ -38,7 +39,7 @@ you apply an action or deploy.
 | `<subdomain>` | Developer Console: the approved website subdomain, a full hostname. |
 | The folder path | Change it only if you used a different folder in setup. |
 
-## A harder variant, for a second take
+## A harder variant, for a later run
 
 Replace the three data links with:
 
@@ -46,5 +47,5 @@ Replace the three data links with:
 TfL publishes open data at https://tfl.gov.uk/info-for/open-data-users/.
 ```
 
-The agent then has to find the endpoints itself. Try it in the rehearsal
-only after the main prompt works end to end.
+The agent then has to find the endpoints itself. It isn't part of the
+January run: try it only after the main prompt has worked end to end.

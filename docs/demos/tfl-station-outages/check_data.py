@@ -3,7 +3,7 @@
 # ///
 """Re-check the TfL data facts that PLAN.md relies on.
 
-Run before the rehearsal and before recording:
+Run during setup and again just before the run:
 
         uv run docs/demos/tfl-station-outages/check_data.py
 """
